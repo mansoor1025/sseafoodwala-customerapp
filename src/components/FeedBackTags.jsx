@@ -1,59 +1,45 @@
-import {
-  StyleSheet,
-  Text,
-  Touchable,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import React, {useState} from 'react';
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import { colors, radius, spacing } from '../theme';
 
-const FeedBackTags = ({tagList}) => {
-  const [tags, selectedTags] = useState('');
-  return (
-    <View style={styles.container}>
-      <Text style={styles.tagsText}>Tags for Quick Feedback</Text>
-      {tagList?.map(item => (
-        <View style={styles.selectionTags}>
-          <TouchableOpacity
-            style={[
-              styles.radioButton,
-              tags === item && {backgroundColor: '#FD8D1F'},
-            ]}
-            onPress={() => selectedTags(item)}></TouchableOpacity>
-          <Text style={styles.tagsList}>{item}</Text>
-        </View>
-      ))}
-    </View>
-  );
-};
+// Multi-select chips. `selected` is an array of tag strings.
+const FeedBackTags = ({ tagList, selected = [], onToggle }) => (
+  <View style={styles.wrap}>
+    {tagList?.map(tag => {
+      const active = selected.includes(tag);
+      return (
+        <Pressable
+          key={tag}
+          onPress={() => onToggle?.(tag)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: active }}
+          style={[styles.chip, active && styles.chipActive]}>
+          {active ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
+          <AppText variant="label" color={active ? 'white' : 'ink'}>
+            {tag}
+          </AppText>
+        </Pressable>
+      );
+    })}
+  </View>
+);
 
 export default FeedBackTags;
 
 const styles = StyleSheet.create({
-  tagsText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  selectionTags: {
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: '3%',
-  },
-
-  radioButton: {
-    width: 14,
-    height: 14,
-    borderRadius: 14 / 2,
-    borderColor: '#FD8D1F',
+    gap: spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
     borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
   },
-
-  tagsList: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 14,
-    color: 'rgba(0, 0, 0, 0.7)',
-    paddingHorizontal: 10,
-  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
 });

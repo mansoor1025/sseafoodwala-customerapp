@@ -1,91 +1,61 @@
-import {Image, StyleSheet, Text, View} from 'react-native';
 import React from 'react';
-import AntDesign from 'react-native-vector-icons/AntDesign';
+import { StyleSheet, View } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import { colors, spacing } from '../theme';
 
-const TrackOrderSteps = ({item,isLast}) => {
- 
-
-  return (
-    <View style={styles.container}>
-      <View style={styles.trackStepsContainer}>
-        <View style={styles.checkRadioButton}>
-          <AntDesign name={'check'} color={'#FFFFFF'} />
-        </View>
-
-        <View style={{position: 'relative'}}>
-          <Image
-            source={{
-              uri: item.stepIcon,
-            }}
-            style={styles.stepIcon}
-          />
-        </View>
-
-        <View style={styles.contentContainer}>
-          <Text style={styles.content}>{item.content.title}</Text>
-          <Text style={styles.contentDescription}>
-            {item.content.description}
-          </Text>
-        </View>
-
-        <Text style={styles.time}>{item.time}</Text>
+// One step in the order timeline. Done steps are filled blue, the current
+// step is outlined in orange, later steps are grey.
+const TrackOrderSteps = ({ item, isLast, isCurrent }) => (
+  <View style={styles.row}>
+    <View style={styles.rail}>
+      <View
+        style={[
+          styles.dot,
+          item.done && styles.dotDone,
+          isCurrent && styles.dotCurrent,
+        ]}>
+        {item.done ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
       </View>
-     {!isLast && <View style={styles.straightLine}></View>}
+      {!isLast ? <View style={[styles.line, item.done && styles.lineDone]} /> : null}
     </View>
-  );
-};
+    <View style={styles.text}>
+      <View style={styles.titleRow}>
+        <AppText variant="bodyStrong" color={item.done || isCurrent ? 'ink' : 'inkMuted'}>
+          {item.title}
+        </AppText>
+        {item.time ? (
+          <AppText variant="small" color="inkMuted">
+            {item.time}
+          </AppText>
+        ) : null}
+      </View>
+      <AppText variant="caption" color="inkMuted">
+        {item.description}
+      </AppText>
+    </View>
+  </View>
+);
 
 export default TrackOrderSteps;
 
 const styles = StyleSheet.create({
-  trackStepsContainer: {
-    flexDirection: 'row',
+  row: { flexDirection: 'row', gap: spacing.md },
+  rail: { alignItems: 'center', width: 24 },
+  dot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
     alignItems: 'center',
-    marginBottom: '10%',
-  },
-
-  checkRadioButton: {
-    width: 16,
-    height: 16,
-    borderRadius: 16 / 2,
-    backgroundColor: '#07427A',
     justifyContent: 'center',
-    alignItems: 'center',
   },
-
-  stepIcon: {
-    width: 30,
-    height: 30,
-    resizeMode: 'cover',
-    marginHorizontal: 20,
-  },
-
-  content: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 14,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  contentDescription: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 10,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  time: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 10,
-    color: 'rgba(0, 0, 0, 0.5)',
-    marginLeft: 'auto',
-  },
-
-  straightLine: {
-    position: 'absolute',
-    width: 0,
-    height: 60,
-    borderColor: '#07427A',
-    borderWidth: 0.8,
-    top: 22,
-    left: 7,
-  },
+  dotDone: { backgroundColor: colors.primary, borderColor: colors.primary },
+  dotCurrent: { borderColor: colors.accent },
+  line: { flex: 1, width: 2, minHeight: 28, backgroundColor: colors.line, marginVertical: 2 },
+  lineDone: { backgroundColor: colors.primary },
+  text: { flex: 1, paddingBottom: spacing.xl },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
 });

@@ -1,506 +1,191 @@
-import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  Image,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-} from 'react-native';
-import React, {useState} from 'react';
-import Header from '../components/Header';
-import MapIcon from '../assets/icons/MapIcon.svg';
-import OrderSummaryIcon from '../assets/icons/OrderSummaryIcon.svg';
-import ToggleSwitch from 'toggle-switch-react-native';
-import ItemCards from '../components/ItemCards';
+import React, { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import Card from '../components/ui/Card';
+import TextField from '../components/ui/TextField';
+import { EmptyState } from '../components/ui/States';
+import { Divider, StickyFooter, SummaryRow } from '../components/ui/Layout';
+import { useAuthStore } from '../store/useAuthStore';
+import { colors, spacing } from '../theme';
+import { formatPKR, normalizeCartItem } from '../utils/format';
 
+// Order review. Lines and subtotal come from the cart in Redux.
+// Delivery fees, tax and promo codes have no endpoint in the app yet, so they
+// are described rather than shown as invented numbers.
 const CheckoutScreens = () => {
-  const [isOn, setIsOn] = useState(false);
-  const handleToggle = () => {
-    setIsOn(!isOn);
+  const navigation = useNavigation();
+  const user = useAuthStore(s => s.user);
+  const cart = useSelector(state => state.cart);
+  const items = useMemo(() => (cart.items || []).map(normalizeCartItem), [cart.items]);
+  const liveCuttingCount = items.filter(i => i.isLiveCutting).length;
+
+  const continueToDelivery = () => {
+    if (user) navigation.navigate('BillingAddress');
+    else navigation.navigate('Login', { loginBackScreen: 'BillingAddress' });
   };
-  const itemCards = [
-    {
-      id: 100,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275575/vecteezy_fish-on-transparent-background_48718627_1_tvafow.png',
-      fishEnglishName: 'Pomfret',
-      fishUrduName: '(ٹانگہ )',
-      price: 1000,
-    },
-    {
-      id: 101,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275649/pngimg.com_-_fish_PNG25165_ioslhr.png',
-      fishEnglishName: 'Hilsa',
-      fishUrduName: '(پاپلا )',
-      price: 400,
-    },
-    {
-      id: 103,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275839/vecteezy_fish-png-with-ai-generated_24705192_1_xry3jj.png',
-      fishEnglishName: 'Tuna',
-      fishUrduName: '( ٹونا)',
-      price: 900,
-    },
-    {
-      id: 104,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275878/workimagethumb_o2zw6r.png',
-      fishEnglishName: 'Tuna',
-      fishUrduName: '( ٹونا)',
-      price: 1500,
-    },
-    {
-      id: 1410,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275575/vecteezy_fish-on-transparent-background_48718627_1_tvafow.png',
-      fishEnglishName: 'Pomfret',
-      fishUrduName: '(ٹانگہ )',
-      price: 1000,
-    },
-    {
-      id: 1015,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275649/pngimg.com_-_fish_PNG25165_ioslhr.png',
-      fishEnglishName: 'Hilsa',
-      fishUrduName: '(پاپلا )',
-      price: 400,
-    },
-    {
-      id: 1030,
-      itemImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275839/vecteezy_fish-png-with-ai-generated_24705192_1_xry3jj.png',
-      fishEnglishName: 'Tuna',
-      fishUrduName: '( ٹونا)',
-      price: 900,
-    },
-  ];
-  const navigate = useNavigation()
-  const handleTermsPress = () => {
-    Alert.alert('Terms & Conditions', 'Redirecting to Terms & Conditions...');
-    // Navigate to the terms & conditions page if needed
-  };
+
+  if (!items.length) {
+    return (
+      <Screen>
+        <AppHeader title="Checkout" />
+        <EmptyState
+          image={require('../assets/images/EmptyItems.png')}
+          title="Nothing to check out"
+          message="Your cart is empty. Add some seafood first."
+          actionLabel="Start shopping"
+          onAction={() => navigation.navigate('HomeTab')}
+        />
+      </Screen>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <Header title={'Checkout'} />
-      <View style={styles.container}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.mapContainer}>
-            <Image
-              source={{
-                uri: 'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734516647/image_12_cuzauu.png',
-              }}
-              style={styles.mapImage}
-            />
+    <Screen>
+      <AppHeader title="Checkout" />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Steps current={0} />
+
+        <Card style={styles.block}>
+          <View style={styles.cardTitle}>
+            <Ionicons name="receipt-outline" size={20} color={colors.primary} />
+            <AppText variant="subheading">Order summary</AppText>
           </View>
-          <View style={styles.checkoutContent}>
-            <View style={styles.cityorderSummaryContainer}>
-              <MapIcon width={25} height={25} />
-              <Text style={styles.cityText}>Karachi</Text>
-            </View>
-
-            <View style={styles.orderSummaryContainer}>
-              <OrderSummaryIcon width={25} height={25} />
-              <Text style={styles.orderSummaryText}>Order Summary</Text>
-            </View>
-
-            <View style={styles.itemPriceContainer}>
-              <View style={styles.itemListing}>
-                <Text style={styles.itemTextStyle}>2 kg Sea Fishes</Text>
-
-                <Text style={styles.itemTextStyle}>1 kg Shrimps</Text>
-
-                <Text style={styles.itemTextStyle}>500g Fish Eggs</Text>
-
-                <Text style={styles.itemTextStyle}>1 kg Carbs</Text>
+          {items.map(item => (
+            <View key={item.key} style={styles.line}>
+              <View style={styles.lineText}>
+                <AppText variant="body" numberOfLines={1}>
+                  {item.weight} {item.unit} {item.name}
+                </AppText>
+                {item.isLiveCutting ? (
+                  <Badge label="Live cutting" icon="videocam-outline" style={styles.lineBadge} />
+                ) : null}
               </View>
+              <AppText variant="bodyStrong">{formatPKR(item.lineTotal)}</AppText>
+            </View>
+          ))}
+          <Divider style={styles.divider} />
+          <SummaryRow label="Items total" value={formatPKR(cart.totalPrice)} />
+          <SummaryRow
+            label="Delivery"
+            value="Confirmed with your order"
+            muted
+            valueColor="inkMuted"
+          />
+        </Card>
 
-              <View style={styles.priceListing}>
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>1300 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
+        {liveCuttingCount ? (
+          <Card style={[styles.block, styles.info]}>
+            <Ionicons name="videocam-outline" size={20} color={colors.primary} />
+            <AppText variant="caption" color="ink" style={styles.flex}>
+              Live cutting requested for {liveCuttingCount}{' '}
+              {liveCuttingCount === 1 ? 'item' : 'items'}.
+            </AppText>
+          </Card>
+        ) : null}
 
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>750 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
+        <View style={styles.block}>
+          <TextField
+            label="Promo or referral code"
+            placeholder="Enter code"
+            autoCapitalize="characters"
+            editable={false}
+            helper="Codes can't be applied in the app yet."
+          />
+        </View>
 
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>860 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
+        <AppText variant="caption" color="inkMuted" style={styles.terms}>
+          By placing this order you agree to our terms & conditions.
+        </AppText>
 
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>540 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
+        <Pressable
+          onPress={() => navigation.navigate('HomeTab')}
+          accessibilityRole="button"
+          style={styles.keepShopping}>
+          <AppText variant="label" color="secondary">
+            Keep shopping
+          </AppText>
+        </Pressable>
+      </ScrollView>
+
+      <StickyFooter>
+        <SummaryRow label="Total before delivery" value={formatPKR(cart.totalPrice)} strong />
+        <Button title="Continue to delivery details" onPress={continueToDelivery} style={styles.cta} />
+      </StickyFooter>
+    </Screen>
+  );
+};
+
+// Small progress indicator shared by the checkout steps.
+export const Steps = ({ current }) => {
+  const labels = ['Review', 'Delivery', 'Payment'];
+  return (
+    <View style={styles.steps} accessibilityLabel={`Step ${current + 1} of 3: ${labels[current]}`}>
+      {labels.map((label, i) => {
+        const done = i < current;
+        const active = i === current;
+        return (
+          <React.Fragment key={label}>
+            {i > 0 ? <View style={[styles.stepLine, i <= current && styles.stepLineDone]} /> : null}
+            <View style={styles.step}>
+              <View style={[styles.stepDot, (done || active) && styles.stepDotActive]}>
+                {done ? (
+                  <Ionicons name="checkmark" size={14} color={colors.white} />
+                ) : (
+                  <AppText variant="small" color={active ? 'white' : 'inkMuted'}>
+                    {i + 1}
+                  </AppText>
+                )}
               </View>
+              <AppText variant="small" color={active ? 'primary' : 'inkMuted'}>
+                {label}
+              </AppText>
             </View>
-
-            <View style={styles.divider}></View>
-
-            <View style={styles.subTotalContainer}>
-              <View style={styles.itemListing}>
-                <Text style={styles.itemTextStyle}>Subtotal</Text>
-
-                <Text style={styles.itemTextStyle}>Delivery Charge</Text>
-
-                <Text style={styles.itemTextStyle}>Platform Fee</Text>
-
-                <Text style={styles.itemTextStyle}>VAT</Text>
-              </View>
-
-              <View style={styles.priceListing}>
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>3,450 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
-
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>65 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
-
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>10 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
-
-                <Text style={styles.priceParentTextStyle}>
-                  <Text style={styles.priceText}>350 </Text>
-                  <Text style={styles.currText}>PKR</Text>
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.applyRefferalCodeContainer}>
-              <View style={styles.textInputContainer}>
-                <TextInput
-                  placeholder="Gift card or referral code"
-                  placeholderTextColor="rgba(7, 66, 122, 0.3)"
-                  style={styles.textInputField}
-                />
-              </View>
-
-              <TouchableOpacity style={styles.applyButton}>
-                <Text style={styles.applyText}>Apply</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.referralContainer}>
-              <Text style={styles.itemTextStyle}>Referral Discount</Text>
-              <Text style={styles.itemTextStyle}>10%</Text>
-            </View>
-
-            <View style={styles.liveCuttingContainer}>
-              <Text style={styles.liveCuttingText}>Live Cutting Request</Text>
-
-              <ToggleSwitch
-                isOn={isOn}
-                onColor="#07427A"
-                offColor="#ecf0f1"
-                size="medium"
-                onToggle={handleToggle} // Update the state on toggle
-              />
-            </View>
-            <View style={styles.divider}></View>
-            <Text style={styles.termConditionText}>
-              By completing this order, I agree to all{' '}
-              <Text style={styles.linkText} onPress={handleTermsPress}>
-                terms & conditions
-              </Text>
-              .
-            </Text>
-
-            <View style={styles.TotalContainer}>
-              <Text>
-                <Text style={styles.totalText}>Total </Text>
-                <Text style={styles.taxText}>(incl, fees and tax)</Text>
-              </Text>
-
-              <Text style={styles.totalPriceText}>
-                <Text style={styles.priceText}>3,530 </Text>
-                <Text style={styles.currText}>PKR</Text>
-              </Text>
-            </View>
-
-            <TouchableOpacity style={styles.processCheckoutButton} onPress={()=> navigate.navigate('Login')}>
-              <Text style={styles.checkoutText}>Process to Checkout</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.continueShoppingButton} onPress={()=> navigate.navigate('BottomTab')}>
-              <Text style={styles.shoppingText}>Continue Shopping</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.recommendedContainer}>
-            <Text style={styles.recommendedText}>Recommended</Text>
-            <FlatList
-              data={itemCards}
-              renderItem={item => <ItemCards item={item.item} />}
-              keyExtractor={item => item.id}
-              horizontal={true}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.listContainer}
-            />
-          </View>
-        </ScrollView>
-      </View>
-    </SafeAreaView>
+          </React.Fragment>
+        );
+      })}
+    </View>
   );
 };
 
 export default CheckoutScreens;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-    padding: 15,
-    marginBottom: 10,
-  },
-
-  mapContainer: {
-    width: '90%',
-    height: 226,
-    borderRadius: 10,
-    borderColor: 'black',
-    borderWidth: 1,
-    alignSelf: 'center',
-  },
-
-  mapImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 10,
-    resizeMode: 'cover',
-  },
-
-  checkoutContent: {
-    padding: 15,
-  },
-  cityorderSummaryContainer: {
-    flexDirection: 'row',
-  },
-
-  cityText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 15,
-    color: 'rgba(0, 0, 0, 0.7)',
-    paddingHorizontal: 15,
-    paddingVertical: 2,
-  },
-
-  orderSummaryContainer: {
-    flexDirection: 'row',
-    paddingVertical: 15,
-  },
-
-  orderSummaryText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.8)',
-    paddingVertical: 1,
-    paddingHorizontal: 20,
-  },
-
-  itemPriceContainer: {
+  flex: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  block: { marginTop: spacing.lg },
+  cardTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  line: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 15,
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingVertical: spacing.xs + 2,
   },
-
-  itemTextStyle: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 15,
-    color: 'rgba(0, 0, 0, 0.5)',
-    marginBottom: 7,
-  },
-
-  priceParentTextStyle: {
-    fontSize: 15,
-    color: 'rgba(0, 0, 0, 0.5)',
-    marginBottom: 7,
-  },
-
-  priceText: {
-    fontFamily: 'InstrumentSans-Medium',
-  },
-
-  currText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-  },
-
-  divider: {
-    width: '100%', // Make it responsive
-    borderColor: 'rgba(0, 0, 0, 0.4)',
-    borderWidth: 1,
-  },
-
-  subTotalContainer: {
-    flexDirection: 'row',
-    marginTop: 15,
-    justifyContent: 'space-between',
-  },
-
-  applyRefferalCodeContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  textInputContainer: {
-    width: '65%',
-    height: 40,
-    borderRadius: 5,
-    borderColor: 'rgba(0, 0, 0, 0.5)', // Light grey border color
-    borderWidth: 1,
-    paddingHorizontal: 4,
-    justifyContent: 'center',
-    alignContent: 'center',
-  },
-
-  textInputField: {
-    fontSize: 12,
-    fontFamily: 'InstrumentSans-Medium',
-    color: 'rgba(0, 0, 0, 0.3)',
-    textAlignVertical: 'center', // Ensures vertical alignment of text
-  },
-
-  applyButton: {
-    width: 77,
-    height: 40,
-    borderRadius: 7,
-    backgroundColor: '#FD8D1F',
-    justifyContent: 'center',
+  lineText: { flex: 1 },
+  lineBadge: { marginTop: spacing.xs },
+  divider: { marginVertical: spacing.md },
+  info: { flexDirection: 'row', gap: spacing.md, backgroundColor: colors.primarySoft },
+  terms: { marginTop: spacing.sm },
+  keepShopping: { alignSelf: 'center', padding: spacing.md, marginTop: spacing.md },
+  cta: { marginTop: spacing.md, marginBottom: spacing.xs },
+  steps: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.md },
+  step: { alignItems: 'center', gap: spacing.xs, width: 64 },
+  stepDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.line,
     alignItems: 'center',
-    alignContent: 'center',
-  },
-
-  applyText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
-
-  referralContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 15,
-  },
-
-  liveCuttingContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 15,
-  },
-
-  liveCuttingText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  termConditionText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 15,
-    color: 'rgba(0, 0, 0, 0.7)',
-    paddingVertical: 10,
-  },
-  linkText: {
-    textDecorationLine: 'underline',
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  TotalContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 7,
-  },
-
-  totalText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  taxText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 15,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  totalPriceText: {
-    fontSize: 18,
-    color: 'rgba(0, 0, 0, 0.7)',
-    paddingVertical: 1,
-  },
-
-  processCheckoutButton: {
-    width: '90%',
-    height: 50,
-    backgroundColor: '#FD8D18',
-    borderRadius: 8,
-    alignSelf: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 15,
   },
-
-  checkoutText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-
-  continueShoppingButton: {
-    width: '90%',
-    height: 50,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    alignSelf: 'center',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 20,
-    borderColor: '#07427A',
-    borderWidth: 1,
-  },
-
-  shoppingText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 16,
-    color: '#07427A',
-  },
-
-  recommendedContainer: {
-    marginTop: 10,
-    paddingHorizontal:10
-  },
-
-  recommendedText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.9)',
-    marginBottom: 10,
-  },
-  listContainer: {
-    paddingHorizontal: 5,
-    paddingVertical: 5,
-  },
+  stepDotActive: { backgroundColor: colors.primary },
+  stepLine: { flex: 1, height: 2, backgroundColor: colors.line, marginTop: 12 },
+  stepLineDone: { backgroundColor: colors.primary },
 });

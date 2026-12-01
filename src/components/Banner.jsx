@@ -1,44 +1,81 @@
+import React, { useState } from 'react';
 import {
-  StyleSheet,
-  Text,
-  View,
+  Dimensions,
+  FlatList,
   Image,
-  ScrollView,
-  TouchableOpacity,
+  Pressable,
+  StyleSheet,
+  View,
 } from 'react-native';
-import React from 'react';
-import {useNavigation} from '@react-navigation/native';
-import {imageUrlWrapper} from '../services/helper/helper';
+import { useNavigation } from '@react-navigation/native';
+import LinearGradient from 'react-native-linear-gradient';
+import AppText from './ui/AppText';
+import { imageUrlWrapper } from '../services/helper/helper';
+import { colors, radius, spacing } from '../theme';
 
-const Banner = ({bannersList}) => {
-  const naviagte = useNavigation();
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const CARD_WIDTH = SCREEN_WIDTH - spacing.lg * 2;
+const GAP = spacing.md;
+
+// Promotional banners from banners/getBanners. Tapping opens the banner's
+// products in ProductList (same params as before).
+const Banner = ({ bannersList }) => {
+  const navigation = useNavigation();
+  const [index, setIndex] = useState(0);
+  if (!bannersList?.length) return null;
 
   return (
     <View style={styles.container}>
-      <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
-        {bannersList.map(item => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.bannerContainer}
+      <FlatList
+        data={bannersList}
+        horizontal
+        keyExtractor={(item, i) => String(item.id ?? i)}
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={CARD_WIDTH + GAP}
+        decelerationRate="fast"
+        contentContainerStyle={styles.list}
+        onMomentumScrollEnd={e =>
+          setIndex(Math.round(e.nativeEvent.contentOffset.x / (CARD_WIDTH + GAP)))
+        }
+        renderItem={({ item }) => (
+          <Pressable
             onPress={() =>
-              naviagte.navigate('ProductList', {
+              navigation.navigate('ProductList', {
                 productDetails: item.products,
                 headerTitle: item.name,
               })
-            }>
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`Offer: ${item.name}`}
+            style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
             <Image
-              source={{
-                uri: imageUrlWrapper(item.bannerImage),
-              }}
-              style={styles.bannerImage}
-              onError={() =>
-                console.error('Image failed to load: ', item.bannerImage)
-              }
+              source={{ uri: imageUrlWrapper(item.bannerImage) }}
+              style={styles.image}
+              resizeMode="cover"
             />
-            <Text style={styles.bannerText}>{item.name}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+            <LinearGradient
+              colors={['rgba(5,50,93,0)', 'rgba(5,50,93,0.85)']}
+              locations={[0.35, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={styles.caption}>
+              <AppText variant="title" color="white" numberOfLines={1}>
+                {item.name}
+              </AppText>
+              <AppText variant="label" color="accent">
+                Shop the offer
+              </AppText>
+            </View>
+          </Pressable>
+        )}
+      />
+      {bannersList.length > 1 ? (
+        <View style={styles.dots}>
+          {bannersList.map((b, i) => (
+            <View key={String(b.id ?? i)} style={[styles.dot, i === index && styles.dotActive]} />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -46,41 +83,19 @@ const Banner = ({bannersList}) => {
 export default Banner;
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    marginTop: 25,
-    marginHorizontal: 7,
+  container: { marginTop: spacing.xl },
+  list: { paddingHorizontal: spacing.lg, gap: GAP },
+  card: {
+    width: CARD_WIDTH,
+    height: 164,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.primarySoft,
   },
-
-  bannerContainer: {
-    width: 150,
-    height: 90,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#d3d3d3', // Light grey border color
-    backgroundColor: '#FFFFFF', // Solid background color for better shadow effect
-    shadowColor: '#000000', // Darker shadow for better visibility outside
-    shadowOffset: {
-      width: 0,
-      height: 2, // Pushes the shadow below the container
-    },
-    shadowOpacity: 0.1, // Lower opacity for a subtle effect
-    shadowRadius: 4, // Increases the blur to push shadow further
-    elevation: 3, // Adds shadow for Android
-    marginHorizontal: 5,
-    overflow: 'visible', // Ensures shadow is rendered outside the bounds
-  },
-
-  bannerImage: {
-    width: 150,
-    height: 70,
-    resizeMode: 'cover',
-  },
-
-  bannerText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 13,
-    textAlign: 'center',
-    color: '#000000',
-  },
+  pressed: { opacity: 0.92 },
+  image: { width: '100%', height: '100%' },
+  caption: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: spacing.md },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
+  dotActive: { width: 18, backgroundColor: colors.primary },
 });

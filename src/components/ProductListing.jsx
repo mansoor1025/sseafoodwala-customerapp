@@ -1,19 +1,41 @@
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import React from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import ItemCards from './ItemCards';
+import { SectionHeader } from './ui/Layout';
+import { spacing } from '../theme';
 
-const ProductListing = ({item}) => {
+const CARD_WIDTH = 172;
+
+// One home section from section/getSections: { name, title, products[] }.
+const ProductListing = ({ item }) => {
+  const navigation = useNavigation();
+  const products = item?.products || [];
+  if (!products.length) return null;
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{item.name}</Text>
-      <Text style={styles.description}>{item.title}</Text>
-      <View style={styles.itemContainer}>
-        <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
-          {item.products.map(item => (
-            <ItemCards key={item.id} item={item} />
-          ))}
-        </ScrollView>
-      </View>
+      <SectionHeader
+        title={item.name}
+        subtitle={item.title}
+        actionLabel={products.length > 2 ? 'See all' : undefined}
+        onAction={() =>
+          navigation.navigate('ProductList', {
+            productDetails: products,
+            headerTitle: item.name,
+          })
+        }
+      />
+      <FlatList
+        data={products}
+        horizontal
+        keyExtractor={p => String(p.id)}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.list}
+        renderItem={({ item: product }) => (
+          <ItemCards item={product} related={products} width={CARD_WIDTH} />
+        )}
+      />
     </View>
   );
 };
@@ -21,26 +43,6 @@ const ProductListing = ({item}) => {
 export default ProductListing;
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: 20,
-    paddingHorizontal: 10,
-  },
-
-  title: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: '#000000',
-  },
-
-  description: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 12,
-    color: '#000000',
-    paddingVertical: 2,
-  },
-
-  itemContainer: {
-    flexDirection: 'row',
-    paddingVertical: 10,
-  },
+  container: { marginTop: spacing.xxl },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, gap: spacing.md },
 });

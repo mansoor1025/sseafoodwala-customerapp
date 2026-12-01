@@ -1,56 +1,85 @@
-import { StyleSheet, Modal, Dimensions, Text, View } from 'react-native';
 import React from 'react';
-const { width, height } = Dimensions.get('window');
-import { BlurView } from '@react-native-community/blur';
-import { SelectList } from 'react-native-dropdown-select-list';
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import Badge from './ui/Badge';
+import { colors, radius, spacing } from '../theme';
 
+// Bottom sheet for choosing the delivery city.
+// `cities` items: { label, value, cod } from cities/getCities.
 const SelectCityModal = ({
   isModalVisible,
   setModalVisible,
   setSelectedCity,
+  selectedCity,
   cities,
-  handleUpdateUserProfile
+  loading,
 }) => {
+  const insets = useSafeAreaInsets();
+  const close = () => setModalVisible(false);
+
   return (
     <Modal
       visible={isModalVisible}
       transparent
-      animationType="fade"
-      onRequestClose={() => setModalVisible(false)}>
-      <View style={styles.modalOverlay}>
-        <BlurView
-          style={StyleSheet.absoluteFill}
-          blurType="light"
-          blurAmount={10}
-          reducedTransparencyFallbackColor="white"
-        />
-
-        <View style={styles.modalContent}>
-          <SelectList
-            setSelected={val => {
-              setSelectedCity(val);
-              setModalVisible(false);
-              handleUpdateUserProfile({ city: val })
-            }}
-            data={
-              cities?.length
-                ? cities.map(city => ({
-                  key: city.value, // keep id as key (for uniqueness)
-                  value: city.label, // 👈 SelectList will now return the label
-                }))
-                : [{ key: 0, value: 'No cities available' }]
+      animationType="slide"
+      onRequestClose={close}>
+      <Pressable style={styles.scrim} onPress={close} accessibilityLabel="Close" />
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <View style={styles.handle} />
+        <AppText variant="heading" style={styles.title}>
+          Where should we deliver?
+        </AppText>
+        {loading ? (
+          <ActivityIndicator color={colors.primary} style={styles.loader} />
+        ) : (
+          <FlatList
+            data={cities || []}
+            keyExtractor={item => String(item.value)}
+            ListEmptyComponent={
+              <AppText variant="body" color="inkMuted" style={styles.empty}>
+                No delivery cities are available right now.
+              </AppText>
             }
-            placeholder="Select City"
-            boxStyles={styles.selectCity}
-            fontFamily={'InstrumentSans-Regular'}
-            searchinputStyles={{
-              color: 'rgba(0, 0, 0, 0.4)',
-            }}
-            inputStyles={{
-              color: 'rgba(0, 0, 0, 0.4)',
+            renderItem={({ item }) => {
+              const selected = item.value === selectedCity;
+              return (
+                <Pressable
+                  onPress={() => {
+                    setSelectedCity(item.value);
+                    close();
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+                  <Ionicons
+                    name="location-outline"
+                    size={20}
+                    color={selected ? colors.primary : colors.inkMuted}
+                  />
+                  <AppText
+                    variant={selected ? 'bodyStrong' : 'body'}
+                    color={selected ? 'primary' : 'ink'}
+                    style={styles.rowText}>
+                    {item.value}
+                  </AppText>
+                  {item.cod ? <Badge label="Cash on delivery" tone="success" /> : null}
+                  {selected ? (
+                    <Ionicons name="checkmark" size={20} color={colors.primary} />
+                  ) : null}
+                </Pressable>
+              );
             }}
           />
-        </View>
+        )}
       </View>
     </Modal>
   );
@@ -59,47 +88,33 @@ const SelectCityModal = ({
 export default SelectCityModal;
 
 const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'center',
+  scrim: { flex: 1, backgroundColor: colors.scrim },
+  sheet: {
+    maxHeight: '70%',
+    backgroundColor: colors.white,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.line,
+    marginTop: spacing.sm,
+  },
+  title: { marginTop: spacing.lg, marginBottom: spacing.sm },
+  loader: { marginVertical: spacing.xxxl },
+  empty: { paddingVertical: spacing.xl },
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 52,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
   },
-  modalContent: {
-    width: width * 0.8, // 80% of screen width
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 20,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  modalText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  closeButton: {
-    backgroundColor: '#07427A',
-    borderRadius: 8,
-    padding: 10,
-    width: '80%',
-    alignItems: 'center',
-  },
-  closeButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  selectCity: {
-    width: '100%', // Ensure it takes up available space within the parent
-    height: 44, // Height as before
-    borderColor: '#BFBFBF',
-    borderWidth: 1,
-    color: 'rgba(0, 0, 0, 0.4)',
-  },
+  rowPressed: { backgroundColor: colors.surface },
+  rowText: { flex: 1 },
 });

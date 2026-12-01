@@ -1,32 +1,38 @@
-import {
-  ImageBackground,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
 import React from 'react';
-import {useNavigation} from '@react-navigation/native';
+import { ImageBackground, Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import { colors, radius, spacing } from '../theme';
 
+// Referral promo strip on Home → ReferralEarn.
 const EarnRewards = () => {
-  const navigate = useNavigation();
+  const navigation = useNavigation();
 
   return (
-    <View style={styles.container}>
-      <View style={styles.rewardContainer}>
-        <ImageBackground
-          source={require('../assets/images/earnRewardBg.png')}
-          style={styles.earnBgImage}>
-          <Text style={styles.earnText}>Earn Rewards with </Text>
-          <Text style={styles.referralText}>Referrals</Text>
-          <TouchableOpacity
-            style={styles.inviteButtonContainer}
-            onPress={() => navigate.navigate('ReferralEarn')}>
-            <Text style={styles.inviteText}>Invite Friends</Text>
-          </TouchableOpacity>
-        </ImageBackground>
-      </View>
-    </View>
+    <Pressable
+      onPress={() => navigation.navigate('ReferralEarn')}
+      accessibilityRole="button"
+      accessibilityLabel="Invite friends and earn rewards"
+      style={({ pressed }) => [styles.container, pressed && styles.pressed]}>
+      <ImageBackground
+        source={require('../assets/images/earnRewardBg.png')}
+        style={styles.bg}
+        imageStyle={styles.bgImage}>
+        <View style={styles.overlay} />
+        <View style={styles.text}>
+          <AppText variant="subheading" color="white">
+            Invite friends, earn discounts
+          </AppText>
+          <AppText variant="caption" color="rgba(255,255,255,0.85)">
+            They save on their first order. You save on your next.
+          </AppText>
+        </View>
+        <View style={styles.cta}>
+          <Ionicons name="gift" size={20} color={colors.white} />
+        </View>
+      </ImageBackground>
+    </Pressable>
   );
 };
 
@@ -34,55 +40,27 @@ export default EarnRewards;
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 20,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.xxl,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+  },
+  pressed: { opacity: 0.9 },
+  bg: {
+    flexDirection: 'row',
     alignItems: 'center',
+    padding: spacing.lg,
+    gap: spacing.md,
   },
-
-  rewardContainer: {
-    width: '90%', // Responsive width
-    height: 110,
-    borderRadius: 15,
-    borderColor: 'transparent', // Subtle border
-    borderWidth: 1,
-    overflow: 'hidden', // Ensures the image respects the borderRadius
-  },
-
-  earnBgImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-
-  earnText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 18,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginTop: 10,
-  },
-
-  referralText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 18,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    color: '#FD8D1F',
-    marginBottom: 5,
-  },
-
-  inviteButtonContainer: {
-    width: 130,
-    height: 30,
-    alignSelf: 'center',
+  bgImage: { borderRadius: radius.md },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,50,93,0.55)' },
+  text: { flex: 1 },
+  cta: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 5,
-  },
-
-  inviteText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    textAlign: 'center',
-    fontSize: 14,
   },
 });

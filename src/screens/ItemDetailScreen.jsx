@@ -1,420 +1,257 @@
+import React, { useMemo, useState } from 'react';
 import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  Image,
-  TouchableOpacity,
-  ScrollView,
   FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  View,
 } from 'react-native';
-import React, { useState } from 'react';
-import Header from '../components/Header';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import FontAwesome6 from 'react-native-vector-icons/FontAwesome6';
-import ToggleSwitch from 'toggle-switch-react-native';
-import ItemCards from '../components/ItemCards';
 import { useNavigation } from '@react-navigation/native';
-import { addToCart, imageUrlWrapper } from '../services/helper/helper';
-import { useAuthStore } from '../store/useAuthStore';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import ItemCards from '../components/ItemCards';
+import Screen from '../components/ui/Screen';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import IconButton from '../components/ui/IconButton';
+import Badge from '../components/ui/Badge';
+import Card from '../components/ui/Card';
+import QuantityStepper from '../components/ui/QuantityStepper';
+import { SectionHeader, StickyFooter } from '../components/ui/Layout';
+import { imageUrlWrapper } from '../services/helper/helper';
 import { useAddToCart } from '../hooks/useAddToCart';
+import { colors, radius, spacing } from '../theme';
+import {
+  cleanUrdu,
+  formatPKR,
+  formatUnit,
+  hasRating,
+  isOutOfStock,
+} from '../utils/format';
 
+// Params: item, itemCount (unchanged) and optional `related` products.
 const ItemDetailScreen = ({ route }) => {
-  const user = useAuthStore((s) => s.user);
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const { handleAddToCart } = useAddToCart();
+  const cartCount = useSelector(state => state.cart.totalCount);
 
-  const { item, itemCount } = route.params || {};
-  const stars = [1, 2, 3, 4, 5];
-  const [count, setCount] = useState(itemCount);
-  const [isOn, setIsOn] = useState(true);
-  const itemCards = [
-    {
-      id: 100,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275575/vecteezy_fish-on-transparent-background_48718627_1_tvafow.png',
-      fishEnglishName: 'Pomfret',
-      fishUrduName: '(ٹانگہ )',
-      price: 1000,
-    },
-    {
-      id: 101,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275649/pngimg.com_-_fish_PNG25165_ioslhr.png',
-      fishEnglishName: 'Hilsa',
-      fishUrduName: '(پاپلا )',
-      price: 400,
-    },
-    {
-      id: 103,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275839/vecteezy_fish-png-with-ai-generated_24705192_1_xry3jj.png',
-      fishEnglishName: 'Tuna',
-      fishUrduName: '( ٹونا)',
-      price: 900,
-    },
-    {
-      id: 104,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275878/workimagethumb_o2zw6r.png',
-      fishEnglishName: 'Tuna',
-      fishUrduName: '( ٹونا)',
-      price: 1500,
-    },
-    {
-      id: 1410,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275575/vecteezy_fish-on-transparent-background_48718627_1_tvafow.png',
-      fishEnglishName: 'Pomfret',
-      fishUrduName: '(ٹانگہ )',
-      price: 1000,
-    },
-    {
-      id: 1015,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275649/pngimg.com_-_fish_PNG25165_ioslhr.png',
-      fishEnglishName: 'Hilsa',
-      fishUrduName: '(پاپلا )',
-      price: 400,
-    },
-    {
-      id: 1030,
-      productImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734275839/vecteezy_fish-png-with-ai-generated_24705192_1_xry3jj.png',
-      fishEnglishName: 'Tuna',
-      fishUrduName: '( ٹونا)',
-      price: 900,
-    },
-  ];
-  const subTotal = item.price * count
+  const { item = {}, itemCount, related } = route.params || {};
+  const [count, setCount] = useState(Number(itemCount) || Number(item.weight) || 1);
+  const [liveCutting, setLiveCutting] = useState(false);
+  const [adding, setAdding] = useState(false);
 
-  const handleToggle = () => {
-    setIsOn(!isOn);
+  const unit = formatUnit(item.unit);
+  const subTotal = Number(item.price || 0) * count;
+  const outOfStock = isOutOfStock(item);
+  const urdu = cleanUrdu(item.urduName);
+
+  const recommended = useMemo(
+    () => (related || []).filter(p => p.id !== item.id).slice(0, 10),
+    [related, item.id],
+  );
+
+  const add = async () => {
+    setAdding(true);
+    try {
+      // Live cutting is now passed through; addToCartThunk already maps it to 1/0.
+      await handleAddToCart(item, count, liveCutting, 'ItemDetail');
+    } finally {
+      setAdding(false);
+    }
   };
+
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <Header title={'Details'} />
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.container}>
-          <View style={styles.imageContainer}>
-            <Image
-              source={{
-                uri: imageUrlWrapper(item?.productImage),
-              }}
-              style={styles.bgImage}
+    <Screen edges={[]} background={colors.surface}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <View style={styles.hero}>
+          <Image
+            source={{ uri: imageUrlWrapper(item.productImage) }}
+            style={styles.heroImage}
+            resizeMode="cover"
+          />
+          <View style={[styles.heroBar, { top: insets.top + spacing.sm }]}>
+            <IconButton
+              icon="chevron-back"
+              accessibilityLabel="Go back"
+              background={colors.white}
+              onPress={() => navigation.goBack()}
             />
-          </View>
-
-          <View style={styles.content}>
-            <View style={styles.contentDataContainer}>
-              <Text style={{ color: 'rgba(0, 0, 0, 0.8)' }}>
-                <Text style={styles.fishEngText}>{item.name} </Text>
-                <Text style={styles.fishUrduText}>({item.urduName})</Text>
-              </Text>
-              <Text style={styles.kg}>{itemCount} {item?.unit || 'Kg'}</Text>
-            </View>
-
-            <View style={styles.ratingContainer}>
-              {stars.map(item => (
-                <FontAwesome
-                  name={'star'}
-                  size={15}
-                  color={'#FD8D18'}
-                  style={styles.starRating}
-                  key={item}
-                />
-              ))}
-              <Text style={styles.ratingCount}>(5.0)</Text>
-            </View>
-
-            <View style={styles.priceContainer}>
-              <Text style={styles.priceText}>Price:</Text>
-              <Text style={{ color: '#FD8D1F' }}>
-                <Text style={styles.priceNumberText}>{item.price} </Text>
-                <Text style={styles.pricePkr}>PKR</Text>
-              </Text>
-            </View>
-
-            <View style={styles.weightContainer}>
-              <Text style={styles.weightText}>Weight:</Text>
-              <View style={styles.weightSelectorContainer}>
-                <TouchableOpacity onPress={() => setCount(count + 1)}>
-                  <View style={styles.incrementalContainer}>
-                    <FontAwesome6 name={'plus'} size={7} color={'#FFFFFF'} />
-                  </View>
-                </TouchableOpacity>
-
-                <View style={styles.kgContainer}>
-                  <Text style={styles.kgTextStyle}>
-                    <Text>{count} </Text>
-                    <Text>Kg</Text>
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  style={styles.incrementalContainer}
-                  onPress={() => setCount(count > 0 ? count - 1 : 0)}>
-                  <FontAwesome6 name={'minus'} size={7} color={'#FFFFFF'} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={styles.divider}></View>
-
-            <View style={styles.priceContainer}>
-              <Text style={styles.priceText}>Subtotal:</Text>
-              <Text style={{ color: '#FD8D1F' }}>
-                <Text style={styles.priceNumberText}>{subTotal.toLocaleString()} </Text>
-                <Text style={styles.pricePkr}>PKR</Text>
-              </Text>
-            </View>
-
-            <View style={styles.liveCuttingContainer}>
-              <Text style={styles.liveCuttingText}>Live Cutting Request</Text>
-
-              <ToggleSwitch
-                isOn={isOn}
-                onColor="#07427A"
-                offColor="#ecf0f1"
-                size="medium"
-                onToggle={handleToggle} // Update the state on toggle
-              />
-            </View>
-            <View style={styles.descriptionContainer}>
-              <Text style={styles.descriptionText}>Description</Text>
-              <Text style={styles.descriptionContent}>
-                {item.description}
-              </Text>
-            </View>
-
-            <TouchableOpacity style={styles.addToCartContainer} onPress={() => handleAddToCart(item, count, 0, 'ItemDetail')} >
-              <Text style={styles.addToCartText}>Add to Cart</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.recommendedContainer}>
-            <Text style={styles.recommendedText}>Recommended</Text>
-            <FlatList
-              data={itemCards}
-              renderItem={item => <ItemCards item={item.item} />}
-              keyExtractor={item => item.id}
-              horizontal={true}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.listContainer}
+            <IconButton
+              icon="cart-outline"
+              accessibilityLabel={`Open cart, ${cartCount || 0} items`}
+              background={colors.white}
+              badge={cartCount > 0 ? (cartCount > 99 ? '99+' : String(cartCount)) : null}
+              onPress={() => navigation.navigate('Cart')}
             />
           </View>
         </View>
+
+        <View style={styles.sheet}>
+          <View style={styles.titleRow}>
+            <View style={styles.flex}>
+              <AppText variant="title">{item.name}</AppText>
+              {urdu ? (
+                <AppText variant="subheading" color="inkMuted" style={styles.urdu}>
+                  {urdu}
+                </AppText>
+              ) : null}
+            </View>
+            {outOfStock ? <Badge label="Out of stock" tone="danger" /> : null}
+          </View>
+
+          <View style={styles.priceRow}>
+            <AppText variant="title" color="primary">
+              {formatPKR(item.price)}
+            </AppText>
+            <AppText variant="body" color="inkMuted">
+              {' '}per {unit}
+            </AppText>
+            {hasRating(item) ? (
+              <View style={styles.rating}>
+                <Ionicons name="star" size={14} color={colors.accent} />
+                <AppText variant="label">{Number(item.rating).toFixed(1)}</AppText>
+              </View>
+            ) : null}
+          </View>
+
+          <Card style={styles.block}>
+            <View style={styles.optionRow}>
+              <View style={styles.flex}>
+                <AppText variant="subheading">Weight</AppText>
+                <AppText variant="caption" color="inkMuted">
+                  Final weight may vary slightly after cleaning.
+                </AppText>
+              </View>
+              <QuantityStepper
+                value={count}
+                onChange={setCount}
+                unit={unit}
+                disabled={outOfStock}
+              />
+            </View>
+
+            <View style={styles.rule} />
+
+            <View style={styles.optionRow}>
+              <View style={styles.flex}>
+                <AppText variant="subheading">Live cutting</AppText>
+                <AppText variant="caption" color="inkMuted">
+                  Watch your fish being cleaned and cut on a video call.
+                </AppText>
+              </View>
+              <Switch
+                value={liveCutting}
+                onValueChange={setLiveCutting}
+                trackColor={{ false: colors.line, true: colors.primary }}
+                thumbColor={colors.white}
+                ios_backgroundColor={colors.line}
+                accessibilityLabel="Request live cutting"
+              />
+            </View>
+          </Card>
+
+          {item.description ? (
+            <View style={styles.block}>
+              <AppText variant="subheading" style={styles.blockTitle}>
+                About this item
+              </AppText>
+              <AppText variant="body" color="inkMuted">
+                {item.description}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+
+        {recommended.length ? (
+          <View style={styles.recommended}>
+            <SectionHeader title="More like this" />
+            <FlatList
+              data={recommended}
+              horizontal
+              keyExtractor={p => String(p.id)}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.recList}
+              renderItem={({ item: p }) => (
+                <ItemCards item={p} related={related} width={172} />
+              )}
+            />
+          </View>
+        ) : null}
       </ScrollView>
-    </SafeAreaView>
+
+      <StickyFooter style={styles.footer}>
+        <View>
+          <AppText variant="caption" color="inkMuted">
+            Subtotal for {count} {unit}
+          </AppText>
+          <AppText variant="heading" color="primary">
+            {formatPKR(subTotal)}
+          </AppText>
+        </View>
+        <Button
+          title={outOfStock ? 'Out of stock' : 'Add to cart'}
+          icon="cart-outline"
+          onPress={add}
+          loading={adding}
+          disabled={outOfStock}
+          fullWidth={false}
+          style={styles.addButton}
+        />
+      </StickyFooter>
+    </Screen>
   );
 };
 
 export default ItemDetailScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-    padding: 15,
-    marginBottom: 10,
-  },
-
-  imageContainer: {
-    width: '100%',
-    height: 228,
-    borderRadius: 10,
-  },
-
-  bgImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-    borderRadius: 10,
-  },
-
-  content: {
-    marginTop: 20,
-  },
-
-  contentDataContainer: {
+  flex: { flex: 1 },
+  scroll: { paddingBottom: spacing.xxxl },
+  hero: { aspectRatio: 1.15, backgroundColor: colors.primarySoft },
+  heroImage: { width: '100%', height: '100%' },
+  heroBar: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-
-  fishEngText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
+  sheet: {
+    marginTop: -radius.lg,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
   },
-
-  fishUrduText: {
-    fontFamily: 'InstrumentSans-Regular',
-    fontSize: 20,
-  },
-
-  kg: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  ratingContainer: {
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  urdu: { marginTop: 2 },
+  priceRow: {
     flexDirection: 'row',
-    paddingVertical: 10,
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    marginTop: spacing.md,
   },
-
-  starRating: {
-    marginHorizontal: 1,
-  },
-
-  ratingCount: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 13,
-    color: '#FD8D18',
-    paddingHorizontal: 3,
-  },
-
-  priceContainer: {
+  rating: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  priceText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  priceNumberText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 16,
-  },
-
-  pricePkr: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-  },
-
-  weightContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-
-  weightText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.5)',
-    paddingVertical: 2,
-  },
-
-  weightSelectorContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  incrementalContainer: {
-    width: 20,
-    height: 20,
-    borderRadius: 20 / 2,
-    backgroundColor: '#FD8D18',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 10,
-    marginVertical: 3,
+    gap: 4,
+    marginLeft: spacing.md,
   },
-
-  kgContainer: {
-    width: 50,
-    height: 24,
-    borderColor: 'rgba(7, 66, 122, 0.7)',
-    borderWidth: 1,
-    borderRadius: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 3,
-  },
-
-  kgTextStyle: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 15,
-  },
-
-  divider: {
-    marginTop: 10,
-    marginBottom: 10,
-    width: '100%', // Make it responsive
-    borderColor: 'rgba(0, 0, 0, 0.2)',
-    borderWidth: 1,
-  },
-
-  liveCuttingContainer: {
+  block: { marginTop: spacing.xl },
+  blockTitle: { marginBottom: spacing.sm },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: spacing.lg },
+  recommended: { marginTop: spacing.xxxl },
+  recList: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  footer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 5,
-  },
-
-  liveCuttingText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  descriptionContainer: {
-    marginTop: 3,
-  },
-
-  descriptionText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.8)',
-  },
-
-  descriptionContent: {
-    fontFamily: 'InstrumentSans-Regular',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-    paddingVertical: 5,
-  },
-
-  addToCartContainer: {
-    width: '90%',
-    height: 50,
-    marginTop: 15,
-    backgroundColor: '#FD8D18',
-    borderRadius: 5,
-    alignSelf: 'center',
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.lg,
   },
-
-  addToCartText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-
-  recommendedContainer: {
-    marginTop: 20,
-  },
-
-  recommendedText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.9)',
-    marginBottom: 10,
-  },
-  listContainer: {
-    paddingHorizontal: 5,
-    paddingVertical: 5,
-  },
+  addButton: { flex: 1, maxWidth: 220 },
 });

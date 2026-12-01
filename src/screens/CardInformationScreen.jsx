@@ -1,192 +1,191 @@
+import React, { useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
   View,
-  Image,
-  TouchableOpacity,
-  TextInput,
 } from 'react-native';
-import React from 'react';
-import Header from '../components/Header';
-import AntDesign from 'react-native-vector-icons/AntDesign';
-import TextInputLabel from '../components/TextInputLabel';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import TextField from '../components/ui/TextField';
+import { StickyFooter, SummaryRow } from '../components/ui/Layout';
+import { WALLETS } from './PaymentMethodScreen';
+import { colors, spacing } from '../theme';
+import { formatPKR } from '../utils/format';
 
+const digits = v => String(v || '').replace(/\D/g, '');
+const groupCard = v => digits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+const formatExpiry = v => {
+  const d = digits(v).slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+};
+
+// Collects details for the chosen method. Params: method, advanceWallet, billing.
+// Note: there is no payment or order API in the app yet; nothing entered here
+// is sent anywhere.
 const CardInformationScreen = () => {
-  const navigate = useNavigation();
+  const navigation = useNavigation();
+  const { method = 'card', advanceWallet, billing } = useRoute().params || {};
+  const totalPrice = useSelector(state => state.cart.totalPrice);
+
+  const isCard = method === 'card';
+  const walletKey = method === 'cod' ? advanceWallet : method;
+  const wallet = WALLETS.find(w => w.key === walletKey);
+  const payNow = method === 'cod' ? Number(totalPrice || 0) * 0.2 : Number(totalPrice || 0);
+
+  const [card, setCard] = useState({ number: '', name: '', expiry: '', cvv: '' });
+  const [walletPhone, setWalletPhone] = useState(
+    String(billing?.phone || '').replace(/\D/g, '').replace(/^0/, ''),
+  );
+  const [errors, setErrors] = useState({});
+
+  const validate = () => {
+    const next = {};
+    if (isCard) {
+      if (digits(card.number).length < 16) next.number = 'Enter the 16-digit card number.';
+      if (card.name.trim().length < 2) next.name = 'Enter the name shown on the card.';
+      const [mm, yy] = card.expiry.split('/');
+      if (!(Number(mm) >= 1 && Number(mm) <= 12 && String(yy || '').length === 2)) {
+        next.expiry = 'Use MM/YY.';
+      }
+      if (digits(card.cvv).length < 3) next.cvv = '3 or 4 digits.';
+    } else if (digits(walletPhone).replace(/^0/, '').length !== 10) {
+      next.walletPhone = `Enter the 10-digit number on your ${wallet?.title || 'wallet'} account.`;
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const placeOrder = () => {
+    if (validate()) navigation.navigate('ConfirmOrder');
+  };
+
+  const setField = key => value => {
+    setCard(c => ({ ...c, [key]: value }));
+    if (errors[key]) setErrors(e => ({ ...e, [key]: undefined }));
+  };
+
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <View style={styles.container}>
-        <Header title={'Card Information'} />
-        <View style={styles.mainContent}>
-          <TouchableOpacity style={styles.paymentSelectionContainer}>
-            <Image
-              source={{
-                uri: 'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119357/cash-on-delivery_1_tgp7cs.png',
+    <Screen>
+      <AppHeader title={isCard ? 'Card details' : `${wallet?.title || 'Wallet'} payment`} />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {isCard ? (
+            <>
+              <TextField
+                label="Card number"
+                required
+                value={card.number}
+                onChangeText={v => setField('number')(groupCard(v))}
+                placeholder="0000 0000 0000 0000"
+                keyboardType="number-pad"
+                autoComplete="cc-number"
+                textContentType="creditCardNumber"
+                error={errors.number}
+              />
+              <TextField
+                label="Name on card"
+                required
+                value={card.name}
+                onChangeText={setField('name')}
+                placeholder="As printed on the card"
+                autoCapitalize="characters"
+                autoComplete="name"
+                error={errors.name}
+              />
+              <View style={styles.row}>
+                <TextField
+                  label="Expiry"
+                  required
+                  value={card.expiry}
+                  onChangeText={v => setField('expiry')(formatExpiry(v))}
+                  placeholder="MM/YY"
+                  keyboardType="number-pad"
+                  autoComplete="cc-exp"
+                  error={errors.expiry}
+                  style={styles.flex}
+                />
+                <TextField
+                  label="CVV"
+                  required
+                  value={card.cvv}
+                  onChangeText={v => setField('cvv')(digits(v).slice(0, 4))}
+                  placeholder="123"
+                  keyboardType="number-pad"
+                  secureTextEntry
+                  autoComplete="cc-csc"
+                  error={errors.cvv}
+                  style={styles.flex}
+                />
+              </View>
+            </>
+          ) : (
+            <TextField
+              label={`${wallet?.title || 'Wallet'} mobile number`}
+              required
+              prefix="+92"
+              value={walletPhone}
+              onChangeText={v => {
+                setWalletPhone(v);
+                if (errors.walletPhone) setErrors({});
               }}
-              style={styles.codIcon}
+              placeholder="3XX XXXXXXX"
+              keyboardType="phone-pad"
+              maxLength={11}
+              error={errors.walletPhone}
             />
+          )}
 
-            <Text style={styles.content}>Cash on Delivery</Text>
+          <Card style={styles.summary}>
+            {method === 'cod' ? (
+              <>
+                <SummaryRow label="Order total" value={formatPKR(totalPrice)} />
+                <SummaryRow label="Pay on delivery (80%)" value={formatPKR(Number(totalPrice || 0) - payNow)} muted />
+              </>
+            ) : null}
+            <SummaryRow label="Pay now" value={formatPKR(payNow)} strong />
+            <AppText variant="small" color="inkMuted">
+              Delivery charges are not included.
+            </AppText>
+          </Card>
 
-            <View style={styles.radioButtonContainer}></View>
-          </TouchableOpacity>
-
-          <View style={styles.selectedPaymentContainer}>
-            <Image
-              source={{
-                uri: 'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119287/3dae7998e4ddfb250b1646b3bf6290c6_1_cmex9g.png',
-              }}
-              style={styles.paymentIcon}
-            />
-            <Text style={styles.paymentContent}>Jazz Cash</Text>
-            <AntDesign
-              name={'caretdown'}
-              size={15}
-              color={'rgba(29, 27, 32, 0.7)'}
-            />
+          <View style={styles.secure}>
+            <Ionicons name="lock-closed" size={14} color={colors.inkMuted} />
+            <AppText variant="small" color="inkMuted">
+              Your payment details are not stored on this device.
+            </AppText>
           </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
-          <Text style={styles.enterCardText}>Please enter card details</Text>
-
-          <TextInputLabel
-            label={'Card Number'}
-            placeholder={'1234XXXXXXXXXXXXXXXXXX'}
-            required={true}
-          />
-
-          <TextInputLabel
-            label={'Mobile Number'}
-            placeholder={'+923330246433'}
-            required={true}
-          />
-
-          <View style={styles.cvvCardExpiryContainer}>
-            <TextInputLabel label={'CVV'} placeholder={'xxx'} required={true} />
-
-            <TextInputLabel
-              label={'Card Expiry'}
-              placeholder={'2025'}
-              required={true}
-            />
-          </View>
-
-          <TouchableOpacity style={styles.confirmOrderButton} onPress={()=>navigate.navigate('ConfirmOrder')}>
-            <Text style={styles.confirmText}>Confirm Order</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </SafeAreaView>
+      <StickyFooter>
+        <Button title="Place order" onPress={placeOrder} />
+      </StickyFooter>
+    </Screen>
   );
 };
 
 export default CardInformationScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  mainContent: {
-    padding: 25,
-  },
-
-  paymentSelectionContainer: {
+  flex: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  row: { flexDirection: 'row', gap: spacing.md },
+  summary: { marginTop: spacing.sm, gap: spacing.xs },
+  secure: {
     flexDirection: 'row',
-    width: '100%',
-    height: 60,
-    borderRadius: 10,
-    borderColor: 'rgba(0, 0, 0, 0.5)',
-    borderWidth: 0.5,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-
-  codIcon: {
-    width: 44,
-    height: 44,
-    resizeMode: 'cover',
-  },
-
-  content: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  radioButtonContainer: {
-    width: 16,
-    height: 16,
-    borderRadius: 16 / 2,
-    backgroundColor: '#07427A',
-  },
-
-  selectedPaymentContainer: {
-    flexDirection: 'row',
-    marginTop: '5%',
-    width: '100%',
-    height: 50,
-    borderRadius: 10,
-    borderColor: '#D7D7D7',
-    borderWidth: 1,
-    alignItems: 'center',
-    backgroundColor: '#F4FDFF',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-
-  paymentIcon: {
-    width: 39,
-    height: 18,
-    resizeMode: 'cover',
-  },
-
-  paymentContent: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-    marginRight: '45%',
-  },
-
-  enterCardText: {
-    marginTop: '5%',
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  cvvCardExpiryContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  confirmOrderButton: {
-    width: '100%',
-    height: 50,
-    borderRadius: 10,
-    backgroundColor: '#FD8D1F',
-    marginTop: '10%',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  confirmText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 16,
-    color: '#FFFFFF',
+    gap: spacing.xs,
+    marginTop: spacing.lg,
   },
 });

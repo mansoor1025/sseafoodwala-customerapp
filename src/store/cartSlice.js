@@ -1,11 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-  userData: {},
   items: [],
   totalCount: 0,
   totalPrice: 0,
-  isLoaded: false
+  isLoaded: false,
+  guestItems: []
 };
 
 const cartSlice = createSlice({
@@ -17,6 +17,7 @@ const cartSlice = createSlice({
       state.totalCount = action.payload.totalCount;
       state.totalPrice = action.payload.totalPrice;
       state.isLoaded = true;
+      state.guestItems = action.payload.guestItems;
     },
     clearCart(state) {
       return initialState;

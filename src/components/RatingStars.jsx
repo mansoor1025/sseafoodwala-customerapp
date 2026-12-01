@@ -1,42 +1,42 @@
-import {StyleSheet, Text, View} from 'react-native';
 import React from 'react';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { colors } from '../theme';
 
-const RatingStars = ({ratingCount = 5.0}) => {
-  const stars = [1, 2, 3, 4, 5];
-  return (
-    <View style={styles.ratingContainer}>
-      {stars.map(item => (
-        <FontAwesome
-          name={'star'}
-          size={10}
-          color={'#FD8D18'}
-          style={styles.starRating}
-          key={item}
+// Star rating. Read-only by default; pass `onChange` to make it selectable.
+const RatingStars = ({ value = 0, onChange, size = 16 }) => (
+  <View style={styles.row} accessibilityLabel={`${value} out of 5 stars`}>
+    {[1, 2, 3, 4, 5].map(n => {
+      const icon = (
+        <Ionicons
+          name={n <= value ? 'star' : 'star-outline'}
+          size={size}
+          color={n <= value ? colors.accent : colors.inkSubtle}
         />
-      ))}
-      {ratingCount && <Text style={styles.ratingCount}>({ratingCount})</Text>}
-    </View>
-  );
-};
+      );
+      return onChange ? (
+        <Pressable
+          key={n}
+          onPress={() => onChange(n)}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`}
+          style={styles.touch}>
+          {icon}
+        </Pressable>
+      ) : (
+        <View key={n} style={styles.star}>
+          {icon}
+        </View>
+      );
+    })}
+  </View>
+);
 
 export default RatingStars;
 
 const styles = StyleSheet.create({
-  ratingContainer: {
-    flexDirection: 'row',
-    paddingVertical: 5,
-  },
-
-  starRating: {
-    marginHorizontal: 1,
-  },
-
-  ratingCount: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 6,
-    color: '#FD8D18',
-    paddingHorizontal: 3,
-    paddingVertical: 2,
-  },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  star: { marginRight: 2 },
+  touch: { padding: 4 },
 });

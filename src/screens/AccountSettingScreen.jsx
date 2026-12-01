@@ -1,121 +1,78 @@
-import {StyleSheet, SafeAreaView, StatusBar, Text, View,TouchableOpacity} from 'react-native';
-import React, {useState} from 'react';
-import Header from '../components/Header';
-import ProfilePicCamera from '../components/ProfilePicCamera';
-import TextInputLabel from '../components/TextInputLabel';
-import ToggleSwitch from 'toggle-switch-react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import TextField from '../components/ui/TextField';
+import { StickyFooter } from '../components/ui/Layout';
 import SelectOnlinePayment from '../components/SelectOnlinePayment';
+import { useAuthStore } from '../store/useAuthStore';
+import { colors, spacing } from '../theme';
+import { displayPhone, parseUser } from '../utils/format';
 
+const WALLETS = [
+  { content: 'JazzCash', image: 'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119287/3dae7998e4ddfb250b1646b3bf6290c6_1_cmex9g.png' },
+  { content: 'Easypaisa', image: 'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119308/unnamed_1_d6vq97.png' },
+  { content: 'SadaPay', image: 'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119339/image_17_ps7kjv.png' },
+];
+
+// Settings are local-only until an account-settings endpoint exists.
 const AccountSettingScreen = () => {
-  const handleToggle = () => {
-    setIsOn(!isOn);
-  };
-  const onlinePaymentMethodList = [
-    {
-      image:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119287/3dae7998e4ddfb250b1646b3bf6290c6_1_cmex9g.png',
-      content: 'Jazz Cash',
-      imageSize: {width: 39, height: 18},
-    },
-    {
-      image:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119308/unnamed_1_d6vq97.png',
-      content: 'Easypaisa',
-      imageSize: {width: 19, height: 19},
-    },
-    {
-      image:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735119339/image_17_ps7kjv.png',
-      content: 'Sadapay',
-      imageSize: {width: 19, height: 20},
-    },
-  ];
-
-  const [isOn, setIsOn] = useState(false);
-  const [onlinePayment, setOnlinePayment] = useState('');
+  const user = parseUser(useAuthStore(s => s.user));
+  const [twoFactor, setTwoFactor] = useState(false);
+  const [wallet, setWallet] = useState('');
 
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <View style={styles.container}>
-        <Header title={'Account Settings'} />
-        <View style={styles.mainContent}>
-          <ProfilePicCamera />
-          <TextInputLabel
-            label={'Phone Number'}
-            placeholder={'+92 365895788554'}
-          />
-          <View style={styles.twoFactorAuthContainer}>
-            <Text style={styles.twoFactorText}>
-              Enable Two-Factor Authentication (2FA)
-            </Text>
+    <Screen>
+      <AppHeader title="Account and security" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <TextField
+          label="Login phone number"
+          value={displayPhone(user?.phonenumber)}
+          editable={false}
+        />
 
-            <ToggleSwitch
-              isOn={isOn}
-              onColor="#07427A"
-              offColor="#ecf0f1"
-              size="medium"
-              onToggle={handleToggle} // Update the state on toggle
-            />
+        <Card style={styles.row}>
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong">Two-step verification</AppText>
+            <AppText variant="caption" color="inkMuted">
+              Ask for a code each time you log in on a new device.
+            </AppText>
           </View>
+          <Switch
+            value={twoFactor}
+            onValueChange={setTwoFactor}
+            trackColor={{ false: colors.line, true: colors.primary }}
+            thumbColor={colors.white}
+            ios_backgroundColor={colors.line}
+            accessibilityLabel="Two-step verification"
+          />
+        </Card>
 
-          <SelectOnlinePayment title={'Save Payment Method'} onlinePaymentMethodList={onlinePaymentMethodList} setOnlinePayment={setOnlinePayment} onlinePayment={onlinePayment} />
-         <TouchableOpacity style={styles.saveChangesButton}>
-                       <Text style={styles.saveChangesText}>Save Changes</Text>
-                     </TouchableOpacity>
-        </View>
-      </View>
-    </SafeAreaView>
+        <SelectOnlinePayment
+          title="Preferred wallet"
+          onlinePaymentMethodList={WALLETS}
+          setOnlinePayment={setWallet}
+          onlinePayment={wallet}
+        />
+      </ScrollView>
+      <StickyFooter>
+        <AppText variant="small" color="inkMuted" align="center" style={styles.note}>
+          These settings can't be saved from the app yet.
+        </AppText>
+        <Button title="Save changes" disabled />
+      </StickyFooter>
+    </Screen>
   );
 };
 
 export default AccountSettingScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  mainContent: {
-    padding: 20,
-  },
-
-  twoFactorAuthContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: '5%',
-    justifyContent: 'space-between',
-  },
-
-  twoFactorText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-
-  saveChangesButton: {
-    marginTop: '10%',
-    width: '100%',
-    height: 40,
-    backgroundColor: '#FD8D1F',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  saveChangesText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
+  flex: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  note: { marginBottom: spacing.sm },
 });

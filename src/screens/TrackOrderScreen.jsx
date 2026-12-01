@@ -1,175 +1,97 @@
-import {StyleSheet, SafeAreaView, StatusBar, Text, View} from 'react-native';
 import React from 'react';
-import Header from '../components/Header';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Card from '../components/ui/Card';
+import { EmptyState } from '../components/ui/States';
 import TrackOrderSteps from '../components/TrackOrderSteps';
-import HomeIcon from '../assets/icons/HomeIcon';
+import { sampleTracking } from '../data/sampleData';
+import { colors, spacing } from '../theme';
+import { formatPKR } from '../utils/format';
 
+// No tracking endpoint yet: development builds show sample tracking data.
 const TrackOrderScreen = () => {
-  const trackStepsList = [
-    {
-      stepIcon:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735474030/Order_Placed_icon_jdrtog.png',
-      content: {
-        title: 'Order Placed',
-        description: 'We have recieved your order.',
-      },
-      time: '10:15 AM',
-    },
-    {
-      stepIcon:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735475426/Payment_Confirmed_Icon_eq5ifh.png',
-      content: {
-        title: 'Payment Confirmed',
-        description: 'Awaiting confirmation',
-      },
-      time: '10:20 AM',
-    },
-    {
-      stepIcon:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735475656/Order_Processed_icon_px6m38.png',
-      content: {
-        title: 'Order processed',
-        description: 'We are preparing your order.',
-      },
-      time: '10:25 AM',
-    },
-    {
-      stepIcon:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735475732/Rady_to_Pickup_icon_kdiehq.png',
-      content: {
-        title: 'Ready to Pickup',
-        description: 'Order #Fb5T3 from mosiuer.',
-      },
-      time: '03:25 AM',
-    },
-  ];
-  return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
+  const navigation = useNavigation();
+  const order = sampleTracking;
 
-      <View style={styles.container}>
-        <Header title={'Track Order'} />
-        <View style={styles.mainContent}>
-          <Text style={styles.dateTime}>Wed, 14 Jan</Text>
-          <View style={styles.orderPriceContainer}>
-            <Text style={styles.orderIdText}>Order ID: Fb5T3</Text>
-            <Text style={styles.priceText}>Price: 3,530 PKR</Text>
-          </View>
-          <Text style={styles.etaText}>ETA: 4 hrs: 15 Min</Text>
-          {trackStepsList.map((item, index) => (
+  if (!order) {
+    return (
+      <Screen>
+        <AppHeader title="Track order" />
+        <EmptyState
+          icon="navigate-outline"
+          title="Tracking isn't available yet"
+          message="You'll be able to follow your order here once it's on its way."
+          actionLabel="Back to orders"
+          onAction={() => navigation.navigate('BottomTab', { screen: 'order' })}
+        />
+      </Screen>
+    );
+  }
+
+  const currentIndex = order.steps.findIndex(s => !s.done);
+
+  return (
+    <Screen>
+      <AppHeader title="Track order" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Card style={styles.hero}>
+          <AppText variant="caption" color="rgba(255,255,255,0.8)">
+            Order {order.orderId} placed {order.date}
+          </AppText>
+          <AppText variant="title" color="white" style={styles.eta}>
+            {order.eta}
+          </AppText>
+          <AppText variant="label" color="rgba(255,255,255,0.85)">
+            Total {formatPKR(order.total)}
+          </AppText>
+        </Card>
+
+        <Card style={styles.block}>
+          {order.steps.map((step, i) => (
             <TrackOrderSteps
-              key={index}
-              item={item}
-              isLast={index === trackStepsList.length - 1}
+              key={step.key}
+              item={step}
+              isLast={i === order.steps.length - 1}
+              isCurrent={i === currentIndex}
             />
           ))}
+        </Card>
 
-          <View style={styles.deliveryAddressContainer}>
-            <HomeIcon width={25} height={25} />
-
-            <View style={styles.deliveryAddressTextContainer}>
-              <Text style={styles.deliveryText}>Delivery Address</Text>
-              <Text style={styles.addressText}>
-                Home, Word & Other Address {'\n'}House No: 1546, 2nd Floor,
-                Sector 56, Karachi, Pakistan
-              </Text>
-            </View>
+        <Card style={[styles.block, styles.address]}>
+          <View style={styles.addressIcon}>
+            <Ionicons name="home-outline" size={20} color={colors.primary} />
           </View>
-        </View>
-      </View>
-    </SafeAreaView>
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong">Delivery address</AppText>
+            <AppText variant="caption" color="inkMuted">
+              {order.address}
+            </AppText>
+          </View>
+        </Card>
+      </ScrollView>
+    </Screen>
   );
 };
 
 export default TrackOrderScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  mainContent: {
-    padding: 20,
-  },
-
-  dateTime: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  orderPriceContainer: {
-    flexDirection: 'row',
-    marginTop: '5%',
+  flex: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  hero: { backgroundColor: colors.primary, borderColor: colors.primary },
+  eta: { marginVertical: spacing.xs },
+  block: { marginTop: spacing.lg },
+  address: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+  addressIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  orderIdText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  priceText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  etaText: {
-    marginTop: '5%',
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.7)',
-    marginBottom: 20,
-  },
-
-  deliveryAddressContainer: {
-    flexDirection: 'row',
-    width: '100%',
-    height: 75,
-
-    alignItems: 'center',
-    padding: 20,
-    borderRadius: 10,
-    borderColor: '#d3d3d3', // Light grey border color
-    backgroundColor: '#FFFFFF', // Solid background color for better shadow effect
-    shadowColor: '#000000', // Darker shadow for better visibility outside
-    shadowOffset: {
-      width: 0,
-      height: 2, // Pushes the shadow below the container
-    },
-    shadowOpacity: 0.1, // Lower opacity for a subtle effect
-    shadowRadius: 4, // Increases the blur to push shadow further
-    elevation: 3, // Adds shadow for Android
-    marginHorizontal: 5,
-    overflow: 'visible', // Ensures shadow is rendered outside the bounds
-  },
-
-  deliveryAddressTextContainer: {
-    marginHorizontal: 20,
-  },
-
-  deliveryText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 14,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  addressText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 10,
-    color: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
   },
 });

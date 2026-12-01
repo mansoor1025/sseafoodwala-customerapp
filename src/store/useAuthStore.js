@@ -1,70 +1,111 @@
-// src/store/useAuthStore.js
-import { create } from "zustand";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getDeviceId } from "../utils/getDeviceId";
+import { create } from 'zustand';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import DeviceInfo from 'react-native-device-info';
+import { customerApiService } from '../api/client';
 
-export const useAuthStore = create((set, get) => ({
-    user: null,
-    token: null,
-    isRehydrated: false,
-    loginBackScreen: null,
-    refreshToken: null,
+const getTokenKey = async () => `token_${await DeviceInfo.getUniqueId()}`;
 
-    // Load token on app launch
-    loadSession: async () => {
-        const deviceId = await DeviceInfo.getUniqueId();
-        const tokenKey = `token_${deviceId}`;
-        
-        const storeUserDetail = JSON.parse(await AsyncStorage.getItem(tokenKey));
-        console.log("storeUserDetail?.user*****", storeUserDetail);
+// The backend may send isGuest as 1/0 or true/false
+const toIsGuest = user => Number(user?.isGuest) === 1;
 
-        if (storeUserDetail) {
-            set({ user: storeUserDetail?.user, token: storeUserDetail?.token, refreshToken: storeUserDetail?.refreshToken });
-            return storeUserDetail
-        }
+// Shared in-flight request: if several screens ask for a guest session at
+// the same moment, only one /users/guest call is made.
+let guestRequest = null;
 
-        return null
-    },
+export const useAuthStore = create((set, get) => {
+    // Single place that writes the session to state and storage
+    const saveSession = async ({ user, token, refreshToken = null }) => {
+        const tokenKey = await getTokenKey();
+        await AsyncStorage.setItem(tokenKey, JSON.stringify({ user, token, refreshToken }));
+        set({ user, token, refreshToken, isGuest: toIsGuest(user) });
+        return { user, token, refreshToken };
+    };
 
-    // After login
-    login: async (token, user, refreshToken) => {
-        console.log("token*****",token);
-        console.log("user*****",user);
-        console.log("refreshToken*****",refreshToken);
-    
-        const deviceId = await DeviceInfo.getUniqueId();
-        console.log("deviceId******", deviceId);
+    return {
+        user: null,
+        token: null,
+        refreshToken: null,
+        isGuest: false,
+        isRehydrated: false,
+        loginBackScreen: null,
 
-        const tokenKey = `token_${deviceId}`;
-        console.log("login tokenKey*******", tokenKey);
-        console.log("refreshToken******", refreshToken);
+        // On app launch: restore the saved session, or start a guest session
+        loadSession: async () => {
+            try {
+                const stored = JSON.parse(await AsyncStorage.getItem(await getTokenKey()));
+                console.log("stored********",stored);
+                
+                if (stored?.token) {
+                    set({
+                        user: stored.user,
+                        token: stored.token,
+                        refreshToken: stored.refreshToken ?? null,
+                        isGuest: toIsGuest(stored.user),
+                    });
+                    return stored;
+                }
+                return await get().startGuestSession();
+            } catch (error) {
+                console.log('loadSession error', error);
+                return null;
+            } finally {
+                set({ isRehydrated: true });
+            }
+        },
 
-        const checker = await AsyncStorage.setItem(tokenKey, JSON.stringify({ user, token, refreshToken }));
-        console.log("checker******", checker);
+        // Create a guest session, or get this device's existing guest back
+        startGuestSession: () => {
+            if (!guestRequest) {
+                guestRequest = (async () => {
+                    // Loaded inside the function to avoid a circular import, since the
+                    // API service probably imports this store for its token interceptor.
+                    // Adjust the path to match your project.
 
-        set({ token, user, refreshToken });
-        console.log("all good all values are storing correcly******");
+                    const [deviceId, deviceName] = await Promise.all([
+                        DeviceInfo.getUniqueId(),
+                        DeviceInfo.getDeviceName(),
+                    ]);
 
-    },
+                    const response = await customerApiService.post('/users/guest/login', null, {
+                        headers: { deviceId, deviceName },
+                    });
+                    console.log("guest login response*******", response);
 
-    // Logout
-    logout: async () => {
-        const deviceId = await DeviceInfo.getUniqueId();
-        const tokenKey = `token_${deviceId}`;
+                    const data = response?.data?.data;
+                    return saveSession({ user: data?.userObj, token: data?.accessToken });
+                })().finally(() => {
+                    guestRequest = null;
+                });
+            }
+            return guestRequest;
+        },
 
-        await AsyncStorage.removeItem(tokenKey);
-        set({ token: null, user: null, refreshToken: null });
-    },
+        // Call before any request that needs a token (e.g. add to cart)
+        ensureSession: async () => {
+            const { token, user, refreshToken } = get();
+            if (token) return { user, token, refreshToken };
+            return get().startGuestSession();
+        },
 
-    setAccessToken: async (accessToken, user, refreshToken) => {
-        console.log("setAccessToken****** is calling");
+        // After OTP login. The signature is unchanged, so your verifyOtp screen needs no change here.
+        login: async (token, user, refreshToken) => {
+            await saveSession({ user, token, refreshToken });
+        },
 
-        const deviceId = await DeviceInfo.getUniqueId();
-        const tokenKey = `token_${deviceId}`;
+        // Logout: clear the account, then go straight back to a fresh guest session
+        logout: async () => {
+            await AsyncStorage.removeItem(await getTokenKey());
+            set({ token: null, user: null, refreshToken: null, isGuest: false });
+            try {
+                await get().startGuestSession();
+            } catch (error) {
+                console.log('guest session after logout failed', error);
+            }
+        },
 
-        await AsyncStorage.removeItem(tokenKey);
-        set({ token: accessToken, user: user, refreshToken: refreshToken });
-        await AsyncStorage.setItem(tokenKey, JSON.stringify({ user, token: accessToken, refreshToken }));
-    },
-}));
+        // Used by the refresh-token flow
+        setAccessToken: async (accessToken, user, refreshToken) => {
+            await saveSession({ user, token: accessToken, refreshToken });
+        },
+    };
+});

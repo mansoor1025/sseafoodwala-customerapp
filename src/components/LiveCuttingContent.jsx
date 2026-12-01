@@ -1,73 +1,42 @@
-import {StyleSheet, Image, Text, View} from 'react-native';
 import React from 'react';
-import GenralButton from './GenralButton';
+import { Image, StyleSheet, View } from 'react-native';
+import AppText from './ui/AppText';
+import Button from './ui/Button';
+import { spacing } from '../theme';
 
-const LiveCuttingContent = ({liveCuttingData}) => {
-  const buttonStyles = {
-    marginTop: '20%',
-    backgroundColor: liveCuttingData.buttonStatus.color,
-  };
-
-  return (
-    <View style={styles.mainContent}>
-      <Image
-        source={require('../assets/images/LiveCuttingIllustration.png')}
-        style={styles.liveCuttingImage}
-      />
-
-      <Text style={styles.liveCuttinText}>{liveCuttingData.title}</Text>
-      <Text style={styles.sessionText}>
-        <Text style={{fontFamily: 'InstrumentSans-Medium'}}>
-          {liveCuttingData.sessionTime}
-        </Text>
-      </Text>
-
-      <GenralButton
-        content={'Unavailable For Meeting'}
-        customStyle={buttonStyles}
-      />
-      <Text style={styles.meetingText}>{liveCuttingData.caption}</Text>
-    </View>
-  );
-};
+// liveCuttingData: { title, sessionTime, buttonStatus: { title, enabled }, caption, onPress }
+const LiveCuttingContent = ({ liveCuttingData }) => (
+  <View style={styles.content}>
+    <Image
+      source={require('../assets/images/LiveCuttingIllustration.png')}
+      style={styles.image}
+      resizeMode="contain"
+    />
+    <AppText variant="title" align="center" style={styles.title}>
+      {liveCuttingData.title}
+    </AppText>
+    <AppText variant="body" color="inkMuted" align="center" style={styles.body}>
+      {liveCuttingData.sessionTime}
+    </AppText>
+    <Button
+      title={liveCuttingData.buttonStatus.title}
+      icon="videocam-outline"
+      disabled={!liveCuttingData.buttonStatus.enabled}
+      onPress={liveCuttingData.onPress}
+      style={styles.button}
+    />
+    <AppText variant="caption" color="inkMuted" align="center">
+      {liveCuttingData.caption}
+    </AppText>
+  </View>
+);
 
 export default LiveCuttingContent;
 
 const styles = StyleSheet.create({
-  mainContent: {
-    marginTop: '15%',
-    padding: 10,
-  },
-
-  liveCuttingImage: {
-    alignItems: 'center',
-    alignSelf: 'center',
-  },
-
-  liveCuttingImageContainer: {
-    alignItems: 'center',
-  },
-
-  liveCuttinText: {
-    marginTop: '5%',
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 18,
-    color: 'rgba(0, 0, 0, 0.7)',
-    textAlign: 'center',
-  },
-
-  sessionText: {
-    marginTop: '1%',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-    textAlign: 'center',
-  },
-
-  meetingText: {
-    marginTop: '2%',
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-    textAlign: 'center',
-  },
+  content: { flex: 1, justifyContent: 'center', padding: spacing.xl },
+  image: { width: 240, height: 200, alignSelf: 'center' },
+  title: { marginTop: spacing.xxl },
+  body: { marginTop: spacing.sm },
+  button: { marginTop: spacing.xxxl, marginBottom: spacing.md },
 });

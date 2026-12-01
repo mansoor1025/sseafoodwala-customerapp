@@ -1,143 +1,98 @@
-import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  Image,
-  TouchableOpacity,
-} from 'react-native';
 import React from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import FacebookIcon from '../assets/icons/Facebook.svg';
 import GoogleIcon from '../assets/icons/GoogleIcon.svg';
-import { useNavigation } from '@react-navigation/native';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
 import { signInWithGoogle } from '../services/googleSignIn';
+import { colors, radius, spacing } from '../theme';
+
+const SocialButton = ({ icon: Icon, label, onPress }) => (
+  <Pressable
+    onPress={onPress}
+    accessibilityRole="button"
+    style={({ pressed }) => [styles.social, pressed && styles.socialPressed]}>
+    <Icon width={22} height={22} />
+    <AppText variant="button" color="ink">
+      {label}
+    </AppText>
+  </Pressable>
+);
 
 const LoginScreen = ({ route }) => {
+  const navigation = useNavigation();
+  const { loginBackScreen } = route.params || {};
 
-  const navigate = useNavigation();
-  const { loginBackScreen } = route.params || "";
+  // Unchanged: starts Google Sign-In. The result is not yet exchanged with the
+  // backend for a SeafoodWala session.
   const googleLogin = async () => {
     try {
-      console.log("googleLogin********* is working ");
-
       const user = await signInWithGoogle();
       console.log('Logged in user:', user);
     } catch (err) {
-      console.log("err*********", err);
+      console.log('Google sign-in error', err);
     }
-  }
+  };
+
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="transparent"
-        barStyle="light-content"
-      />
-      <View style={styles.container}>
-        <View style={styles.logoContainer}>
-          <Image
-            source={require('../assets/images/logo.png')}
-            style={styles.logoImage}
-          />
+    <Screen background={colors.white}>
+      <AppHeader title="" transparent />
+      <View style={styles.content}>
+        <View style={styles.brand}>
+          <Image source={require('../assets/images/logo.png')} style={styles.logo} />
+          <AppText variant="display" align="center" style={styles.title}>
+            Log in to SeafoodWala
+          </AppText>
+          <AppText variant="body" color="inkMuted" align="center" style={styles.subtitle}>
+            Save your cart, check out faster and track every order.
+          </AppText>
         </View>
-        <Text style={styles.loginText}>Login</Text>
-        <Text style={styles.preferredLogin}>
-          Choose your preferred login method to continue.
-        </Text>
-        <TouchableOpacity style={styles.phoneNumberContinueButton} onPress={() => navigate.navigate('EnterPhoneNumber', { loginBackScreen })}>
-          <Text style={styles.phoneNumberText}>Continue With Phone Number</Text>
-        </TouchableOpacity>
 
-        <TouchableOpacity style={styles.facebookButtonContainer}>
-          <FacebookIcon width={25} height={25} />
-          <Text style={styles.phoneNumberText}>Continue With Facebook</Text>
-        </TouchableOpacity>
+        <Button
+          title="Continue with phone number"
+          icon="call-outline"
+          onPress={() => navigation.navigate('EnterPhoneNumber', { loginBackScreen })}
+        />
 
-        <TouchableOpacity style={styles.facebookButtonContainer} onPress={() => googleLogin()}>
-          <GoogleIcon width={25} height={25} />
-          <Text style={styles.phoneNumberText}>Continue With Google</Text>
-        </TouchableOpacity>
+        <View style={styles.orRow}>
+          <View style={styles.orLine} />
+          <AppText variant="caption" color="inkMuted">
+            or
+          </AppText>
+          <View style={styles.orLine} />
+        </View>
+
+        <SocialButton icon={GoogleIcon} label="Continue with Google" onPress={googleLogin} />
+        <SocialButton icon={FacebookIcon} label="Continue with Facebook" />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 };
 
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-    justifyContent: 'center', // Centers all content vertically
-    alignItems: 'center', // Centers all content horizontally
-  },
-
-  logoContainer: {
-    width: 112,
-    height: 112,
-    borderRadius: 112 / 2,
-    marginBottom: 20,
-  },
-
-  logoImage: {
-    width: 112,
-    height: 112,
-    borderRadius: 112 / 2,
-  },
-
-  loginText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 24,
-    textAlign: 'center',
-    color: 'rgba(0, 0, 0, 0.7)',
-    marginTop: 20,
-    marginBottom: 10,
-  },
-
-  preferredLogin: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 14, // Slightly larger for better readability
-    color: 'rgba(0, 0, 0, 0.7)',
-    textAlign: 'center',
-  },
-
-  phoneNumberContinueButton: {
-    marginTop: 50,
-    width: '80%',
-    height: 45,
-    borderColor: 'rgba(0, 0, 0, 0.5)',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignSelf: 'center',
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-
-  phoneNumberText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  facebookButtonContainer: {
+  content: { flex: 1, paddingHorizontal: spacing.xl, justifyContent: 'center', paddingBottom: spacing.huge },
+  brand: { alignItems: 'center', marginBottom: spacing.xxxl },
+  logo: { width: 96, height: 96, borderRadius: 48 },
+  title: { marginTop: spacing.xl },
+  subtitle: { marginTop: spacing.sm, maxWidth: 300 },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.xl },
+  orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  social: {
+    height: 52,
     flexDirection: 'row',
-    paddingHorizontal: 20,
-    width: '80%',
-    height: 45,
-    borderColor: 'rgba(0, 0, 0, 0.5)',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'space-around',
     alignItems: 'center',
-    marginBottom: 30,
+    justifyContent: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    marginBottom: spacing.md,
   },
+  socialPressed: { backgroundColor: colors.surface },
 });

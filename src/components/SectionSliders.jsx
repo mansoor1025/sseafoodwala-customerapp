@@ -1,41 +1,43 @@
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import React, {useState} from 'react';
-import AntDesign from 'react-native-vector-icons/dist/AntDesign';
-import {useNavigation} from '@react-navigation/native';
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import { colors, radius, spacing } from '../theme';
 
-const SectionSliders = ({currentScreen}) => {
-  const screens = ['OfferIntroScreen', 'LiveCutting', 'FastDelivery'];
-  const [selectScreen, setSelectScreen] = useState(currentScreen);
-  const navigate = useNavigation();
-  const nextIterationIndex = screens.indexOf(currentScreen) + 1;
-  const nextScreen = screens[nextIterationIndex];
+const SCREENS = ['OfferIntroScreen', 'LiveCutting', 'FastDelivery'];
 
-  const handleScreenNavigation = screen => {
-    setSelectScreen(screen);
-    navigate.navigate(screen);
-  };
+// Intro pager controls: progress, Skip and Next. Same screen order as before.
+const SectionSliders = ({ currentScreen }) => {
+  const navigation = useNavigation();
+  const index = SCREENS.indexOf(currentScreen);
+  const next = SCREENS[index + 1];
+
   return (
     <View style={styles.container}>
-      <View style={styles.selecterContainer}>
-        {screens.map((item, index) => {
-          return (
-            <TouchableOpacity
-              key={index} // Add a unique key for each child element
-              style={[
-                styles.sectionBox,
-                selectScreen === item
-                  ? {backgroundColor: '#FFFFFF'}
-                  : {backgroundColor: '#B4BCC6'},
-              ]}
-              onPress={() => handleScreenNavigation(item)}></TouchableOpacity>
-          );
-        })}
+      <Pressable
+        onPress={() => navigation.navigate('SelectCity')}
+        accessibilityRole="button"
+        hitSlop={12}
+        style={styles.skip}>
+        <AppText variant="label" color="rgba(255,255,255,0.8)">
+          Skip
+        </AppText>
+      </Pressable>
+
+      <View style={styles.dots} accessibilityLabel={`Page ${index + 1} of ${SCREENS.length}`}>
+        {SCREENS.map(screen => (
+          <View key={screen} style={[styles.dot, screen === currentScreen && styles.dotActive]} />
+        ))}
       </View>
-      <TouchableOpacity
-        style={styles.forwardButton}
-        onPress={() => navigate.navigate(nextScreen)}>
-        <AntDesign name={'arrowright'} size={25} color={'#FFFFFF'} />
-      </TouchableOpacity>
+
+      <Pressable
+        onPress={() => navigation.navigate(next || 'SelectCity')}
+        accessibilityRole="button"
+        accessibilityLabel="Next"
+        style={({ pressed }) => [styles.next, pressed && styles.nextPressed]}>
+        <Ionicons name="arrow-forward" size={22} color={colors.white} />
+      </Pressable>
     </View>
   );
 };
@@ -44,31 +46,23 @@ export default SectionSliders;
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'flex-end', // Center horizontally
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-
-  selecterContainer: {
     flexDirection: 'row',
-  },
-  sectionBox: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginLeft: 10,
-  },
-
-  forwardButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderColor: '#FFFFFF',
-    borderWidth: 3,
-    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 30,
-    marginLeft: 10,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxxl,
   },
+  skip: { minWidth: 56, minHeight: 44, justifyContent: 'center' },
+  dots: { flexDirection: 'row', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
+  dotActive: { width: 24, backgroundColor: colors.accent },
+  next: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextPressed: { backgroundColor: colors.accentPressed },
 });
