@@ -31,12 +31,17 @@ customerApiService.interceptors.request.use(
 
     config.headers.deviceId = deviceId;
     config.headers.deviceName = deviceName;
+    config.headers['ngrok-skip-browser-warning'] = true
 
     const { token } = useAuthStore.getState();
-
+    console.log("checking token*****",token);
+    
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    console.log("config******",config);
+    
 
     return config;
   },

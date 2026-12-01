@@ -1,124 +1,43 @@
-import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  ScrollView,
-} from 'react-native';
 import React from 'react';
-import Header from '../components/Header';
+import { FlatList, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import { EmptyState } from '../components/ui/States';
 import TrackOrder from '../components/TrackOrder';
-import EmptyItem from '../components/EmptyItem';
+import { sampleOrders } from '../data/sampleData';
+import { spacing } from '../theme';
 
+// There is no orders endpoint yet. Development builds show sample orders so
+// the layout can be reviewed; release builds show the empty state.
 const PreviousOrderScreen = () => {
-  const trackOrderList = [
-    {
-      id: 1,
-      orderImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735378663/Rectangle_40_ezblav.png',
-      content: {
-        delivery: 'Delivery 10:15 : 2:15pm',
-        orderDetails: '1kg Live Fishes, 1kg Sea,,,, ',
-      },
-      orderStatus: 'In Progress',
-      buttonStatus: 'Track',
-    },
-    {
-      id: 2,
-      orderImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735382294/Rectangle_40_1_kciues.png',
-      content: {
-        delivery: 'Delivery 10:15 : 2:15pm',
-        orderDetails: '1kg Live Fishes, 1kg Sea,,,, ',
-      },
-      orderStatus: 'Complete',
-      buttonStatus: 'Re Order',
-    },
-    {
-      id: 3,
-      orderImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735383876/Rectangle_40_2_aow3dx.png',
-      content: {
-        delivery: 'Delivery 10:15 : 2:15pm',
-        orderDetails: '1kg Live Fishes, 1kg Sea,,,, ',
-      },
-      orderStatus: 'Cancel',
-      buttonStatus: 'Re Order',
-    },
-    {
-      id: 4,
-      orderImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735378663/Rectangle_40_ezblav.png',
-      content: {
-        delivery: 'Delivery 10:15 : 2:15pm',
-        orderDetails: '1kg Live Fishes, 1kg Sea,,,, ',
-      },
-      orderStatus: 'In Progress',
-      buttonStatus: 'Track',
-    },
-    {
-      id: 5,
-      orderImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735382294/Rectangle_40_1_kciues.png',
-      content: {
-        delivery: 'Delivery 10:15 : 2:15pm',
-        orderDetails: '1kg Live Fishes, 1kg Sea,,,, ',
-      },
-      orderStatus: 'Complete',
-      buttonStatus: 'Re Order',
-    },
-    {
-      id: 6,
-      orderImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1735383876/Rectangle_40_2_aow3dx.png',
-      content: {
-        delivery: 'Delivery 10:15 : 2:15pm',
-        orderDetails: '1kg Live Fishes, 1kg Sea,,,, ',
-      },
-      orderStatus: 'Cancel',
-      buttonStatus: 'Re Order',
-    },
-  ];
+  const navigation = useNavigation();
+  const orders = sampleOrders;
 
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
+    <Screen>
+      <AppHeader title="Your orders" />
+      <FlatList
+        data={orders}
+        keyExtractor={item => String(item.id)}
+        renderItem={({ item }) => <TrackOrder item={item} />}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <EmptyState
+            image={require('../assets/images/EmptyItems.png')}
+            title="No orders yet"
+            message="When you place an order, you can track it here."
+            actionLabel="Start shopping"
+            onAction={() => navigation.navigate('HomeTab')}
+          />
+        }
       />
-      <View style={styles.container}>
-        <Header title={'Previous Order'} />
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.mainContent}>
-            {trackOrderList.length === 0 && <EmptyItem />}
-
-            {trackOrderList.length > 0 &&
-              trackOrderList.map(item => (
-                <TrackOrder key={item.id} item={item} />
-              ))}
-          </View>
-        </ScrollView>
-      </View>
-    </SafeAreaView>
+    </Screen>
   );
 };
 
 export default PreviousOrderScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  mainContent: {
-    padding: 20,
-  },
+  list: { padding: spacing.lg, flexGrow: 1 },
 });

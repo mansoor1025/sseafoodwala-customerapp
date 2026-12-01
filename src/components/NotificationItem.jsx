@@ -1,30 +1,36 @@
-import {Image, StyleSheet, Text, View} from 'react-native';
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import { colors, spacing } from '../theme';
 
-const NotificationItem = ({item, isLast}) => {
+const KIND = {
+  order: { icon: 'receipt-outline', bg: colors.primarySoft, fg: colors.primary },
+  cutting: { icon: 'cut-outline', bg: colors.accentSoft, fg: colors.warning },
+  rider: { icon: 'bicycle-outline', bg: colors.primarySoft, fg: colors.primary },
+  delivered: { icon: 'checkmark-done-outline', bg: colors.successSoft, fg: colors.success },
+};
+
+const NotificationItem = ({ item, isLast }) => {
+  const k = KIND[item.kind] || KIND.order;
   return (
-    <View>
-      <View style={styles.container}>
-        <View style={[styles.iconContainer, {backgroundColor: item.iconBg}]}>
-          <Image
-            source={{
-              uri: item.icon,
-            }}
-            style={styles.icon}
-          />
-        </View>
-        <View style={styles.contentContainer}>
-          <Text style={styles.orderConfirmedText}>{item.content.parent}</Text>
-          <Text style={styles.captionContent}>
-            <Text style={{fontFamily: 'InstrumentSans-Regular'}}>
-              {item.content.child}
-            </Text>
-          </Text>
-        </View>
-        <Text style={styles.timeText}>{item.time}</Text>
+    <View style={[styles.row, !isLast && styles.divider]}>
+      <View style={[styles.icon, { backgroundColor: k.bg }]}>
+        <Ionicons name={k.icon} size={20} color={k.fg} />
       </View>
-
-      {!isLast && <View style={styles.divider}></View>}
+      <View style={styles.text}>
+        <View style={styles.titleRow}>
+          <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>
+            {item.title}
+          </AppText>
+          <AppText variant="small" color="inkMuted">
+            {item.time}
+          </AppText>
+        </View>
+        <AppText variant="caption" color="inkMuted">
+          {item.body}
+        </AppText>
+      </View>
     </View>
   );
 };
@@ -32,51 +38,16 @@ const NotificationItem = ({item, isLast}) => {
 export default NotificationItem;
 
 const styles = StyleSheet.create({
-  container: {
+  flex: { flex: 1 },
+  row: {
     flexDirection: 'row',
-    padding: 20,
-    justifyContent: 'space-between',
-    paddingHorizontal: 30,
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.white,
   },
-  todayText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-  iconContainer: {
-    width: 46,
-    height: 46,
-    borderRadius: 46 / 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  orderConfirmedText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 16,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-  contentContainer: {
-    paddingVertical: 1,
-    marginRight: 5,
-  },
-  captionContent: {
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-  timeText: {
-    fontFamily: 'InstrumentSans-Regular',
-    fontSize: 12,
-    color: 'rgba(0, 0, 0, 0.5)',
-  },
-  divider: {
-    width: '100%',
-    borderWidth: 0.4,
-    borderColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  icon: {
-    width: 20,
-    height: 22,
-    resizeMode: 'cover',
-  },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

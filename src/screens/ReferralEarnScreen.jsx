@@ -1,201 +1,118 @@
-import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  Image,
-  TouchableOpacity,
-} from 'react-native';
 import React from 'react';
-import Header from '../components/Header';
-import CopyClipBoard from '../assets/icons/CopyClipBoard.svg';
-import WhatsappIcon from '../assets/icons/WhatsappIcon.svg';
-import MessageIcon from '../assets/icons/MessageIcon.svg';
-import EmailIcon from '../assets/icons/EmailIcon.svg';
-import ShareIcon from '../assets/icons/ShareIcon.svg';
+import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import { Divider } from '../components/ui/Layout';
 import { useAuthStore } from '../store/useAuthStore';
+import { sampleReferralStats } from '../data/sampleData';
+import { colors, radius, spacing } from '../theme';
+
+// Code is unchanged from the previous screen. Replace with the user's own
+// code when the referral endpoint exists.
+const REFERRAL_CODE = 'SEAFOODRE2545';
+
+const Stat = ({ label, value }) => (
+  <View style={styles.stat}>
+    <AppText variant="body" color="inkMuted">
+      {label}
+    </AppText>
+    <AppText variant="bodyStrong">{value}</AppText>
+  </View>
+);
 
 const ReferralEarn = () => {
-  const navigate = useNavigation();
-  const userSession = useAuthStore((s) => s.user);
-  const navScreen = !userSession && !userSession?.phonenumber ? "Login" : null
- 
-  const sentReferral = (screen) => {
-    if (screen)
-      navigate.navigate(screen)
-  }
+  const navigation = useNavigation();
+  const user = useAuthStore(s => s.user);
+  const stats = sampleReferralStats;
+
+  const share = async () => {
+    if (!user) {
+      navigation.navigate('Login', { loginBackScreen: 'ReferralEarn' });
+      return;
+    }
+    try {
+      await Share.share({
+        message: `Get 10% off your first SeafoodWala order with my code ${REFERRAL_CODE}. Fresh seafood from the Arabian Sea, delivered.`,
+      });
+    } catch (e) {
+      console.log('Share failed', e?.message);
+    }
+  };
 
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <View style={styles.container}>
-        <Header title={'Refer & Earn'} />
+    <Screen>
+      <AppHeader title="Refer and earn" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.hero}>
+          <Image source={require('../assets/images/referEarn.png')} style={styles.image} resizeMode="contain" />
+          <AppText variant="title" align="center" style={styles.title}>
+            Share fresh seafood with friends
+          </AppText>
+          <AppText variant="body" color="inkMuted" align="center" style={styles.body}>
+            They get 10% off their first order. You get 20% off your next one.
+          </AppText>
+        </View>
 
-        <View style={styles.imageContainer}>
-          <Image
-            source={require('../assets/images/referEarn.png')}
-            style={styles.referralImage}
+        <Card style={styles.codeCard}>
+          <AppText variant="caption" color="inkMuted">
+            Your invite code
+          </AppText>
+          <View style={styles.codeRow}>
+            <AppText variant="title" color="primary" style={styles.code} selectable>
+              {REFERRAL_CODE}
+            </AppText>
+            <Ionicons name="pricetag-outline" size={22} color={colors.primary} />
+          </View>
+          <Button
+            title={user ? 'Share invite' : 'Log in to share'}
+            icon="share-social-outline"
+            onPress={share}
           />
-          <Text style={styles.inviteText}>Invite your friends to enjoy</Text>
-          <Text style={styles.freshText}>fresh seafood!</Text>
-          <Text style={styles.discountText}>
-            <Text style={{ color: 'rgba(0, 0, 0, 0.7)' }}>They get </Text>
-            <Text style={{ color: 'rgba(253, 141, 24, 0.7)' }}>10% off </Text>
-            <Text style={{ color: 'rgba(0, 0, 0, 0.7)' }}>
-              their first order, and you get{' '}
-            </Text>
-            <Text style={{ color: 'rgba(253, 141, 24, 0.7)' }}>
-              {'\n'} 20% off{' '}
-            </Text>
-            <Text style={{ color: 'rgba(0, 0, 0, 0.7)' }}>your next!</Text>
-          </Text>
+        </Card>
 
-          <View style={styles.promoCode}>
-            <Text style={styles.promoCodeText}>SEAFOODRE2545</Text>
-            <TouchableOpacity>
-              <CopyClipBoard />
-            </TouchableOpacity>
-          </View>
-        </View>
-        <View style={styles.shareIconsContainer}>
-          <TouchableOpacity onPress={() => sentReferral(navScreen)}>
-            <WhatsappIcon width={20} height={20} />
-          </TouchableOpacity>
-          <TouchableOpacity>
-            <MessageIcon width={20} height={20} />
-          </TouchableOpacity>
-          <TouchableOpacity>
-            <EmailIcon width={20} height={20} />
-          </TouchableOpacity>
-          <TouchableOpacity>
-            <ShareIcon width={20} height={20} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.contentContainer}>
-          <View style={styles.inviteSentContainer}>
-            <Text style={styles.rowContentText}>Invite Sent</Text>
-            <Text style={styles.columnContentText}>3 invites</Text>
-          </View>
-          <View style={styles.divider}></View>
-
-          <View style={styles.inviteSentContainer}>
-            <Text style={styles.rowContentText}>Accept Invite</Text>
-            <Text style={styles.columnContentText}>1 invites</Text>
-          </View>
-          <View style={styles.divider}></View>
-
-          <View style={styles.inviteSentContainer}>
-            <Text style={styles.rowContentText}>Earn</Text>
-            <Text style={styles.columnContentText}>1 Discount Earned</Text>
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+        <Card padded={false} style={styles.stats}>
+          <Stat label="Invites sent" value={stats.sent} />
+          <Divider inset={spacing.lg} />
+          <Stat label="Friends who joined" value={stats.accepted} />
+          <Divider inset={spacing.lg} />
+          <Stat label="Discounts earned" value={stats.earned} />
+        </Card>
+      </ScrollView>
+    </Screen>
   );
 };
 
 export default ReferralEarn;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  imageContainer: {
-    marginTop: 40,
-    justifyContent: 'center',
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  hero: { alignItems: 'center', paddingVertical: spacing.lg },
+  image: { width: 220, height: 160 },
+  title: { marginTop: spacing.xl },
+  body: { marginTop: spacing.sm, maxWidth: 320 },
+  codeCard: { marginTop: spacing.xl, gap: spacing.md },
+  codeRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-
-  referralImage: {
-    resizeMode: 'cover',
-  },
-
-  inviteText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: 'rgba(0, 0, 0, 0.9)',
-    marginTop: 25,
-  },
-
-  freshText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 20,
-    color: '#FD8D18',
-  },
-
-  discountText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 12,
-    textAlign: 'center',
-    paddingVertical: 12,
-  },
-
-  promoCode: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 20,
-    width: '55%', // Make it responsive
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#D9E7F3',
-    paddingVertical: 7,
-    paddingHorizontal: 15,
-  },
-
-  promoCodeText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 12,
-    color: '#4086C2',
-    paddingVertical: 1,
-  },
-
-  shareIconsContainer: {
-    flexDirection: 'row',
-    marginTop: 15,
-    paddingHorizontal: 120,
-    justifyContent: 'space-around',
-  },
-
-  contentContainer: {
-    marginTop: 30,
-    paddingHorizontal: 25,
-  },
-
-  inviteSentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  rowContentText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 18,
-    color: 'rgba(0, 0, 0, 0.9)',
-  },
-
-  columnContentText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 18,
-    color: 'rgba(0, 0, 0, 0.9)',
-  },
-  divider: {
-    marginTop: 10,
-    marginBottom: 10,
-    width: '100%', // Make it responsive
-    borderColor: 'rgba(0, 0, 0, 0.2)',
+    padding: spacing.md,
+    borderRadius: radius.sm,
     borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.secondary,
+    backgroundColor: colors.primarySoft,
+  },
+  code: { letterSpacing: 1 },
+  stats: { marginTop: spacing.lg },
+  stat: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
   },
 });

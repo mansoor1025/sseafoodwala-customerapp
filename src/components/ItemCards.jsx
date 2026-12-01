@@ -1,241 +1,167 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View, Alert } from 'react-native';
 import React, { useState } from 'react';
-import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import FontAwesome6 from 'react-native-vector-icons/FontAwesome6';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import Badge from './ui/Badge';
+import QuantityStepper from './ui/QuantityStepper';
 import { imageUrlWrapper } from '../services/helper/helper';
 import { useAddToCart } from '../hooks/useAddToCart';
+import { colors, radius, shadows, spacing } from '../theme';
+import {
+  cleanUrdu,
+  formatPKR,
+  formatUnit,
+  hasRating,
+  isOutOfStock,
+} from '../utils/format';
 
-const ItemCards = ({ item }) => {
+// Product card used on Home sections, product lists and "Recommended" rows.
+// Props:
+//   item     – product from the API (id, name, urduName, productImage, price, unit, …)
+//   related  – sibling products, forwarded to the detail screen for "More like this"
+//   width    – fixed width for horizontal rows; omit inside grids
+const ItemCards = ({ item, related, width, style }) => {
   const { handleAddToCart } = useAddToCart();
-  const intialCount = item?.weight || 1
-  const navigate = useNavigation();
-  const [count, setCount] = useState(intialCount);
-  const stars = [1, 2, 3, 4, 5];
+  const navigation = useNavigation();
+  const [count, setCount] = useState(Number(item?.weight) || 1);
+  const [adding, setAdding] = useState(false);
+  const outOfStock = isOutOfStock(item);
+  const unit = formatUnit(item?.unit);
+  const urdu = cleanUrdu(item?.urduName);
+
+
+  const openDetail = () =>
+    navigation.navigate('ItemDetail', { item, itemCount: count, related });
+
+  const add = async () => {
+    if (adding || outOfStock) return;
+    console.log("checker item*******",item);
+    
+    setAdding(true);
+    try {
+      await handleAddToCart(item, count, 0, 'BottomTab');
+    } finally {
+      setAdding(false);
+    }
+  };
 
   return (
-    <TouchableOpacity
-      style={styles.itemCardContainer}
-      onPress={() => navigate.navigate('ItemDetail', { item, itemCount: count })}>
-      <View>
+    <Pressable
+      onPress={openDetail}
+      accessibilityRole="button"
+      accessibilityLabel={`${item?.name}, ${formatPKR(item?.price)} per ${unit}`}
+      style={({ pressed }) => [
+        styles.card,
+        width ? { width } : styles.flex,
+        pressed && styles.pressed,
+        style,
+      ]}>
+      <View style={styles.imageWrap}>
         <Image
-          source={{
-            uri: imageUrlWrapper(item.productImage),
-          }}
-          style={styles.cardImage}
+          source={{ uri: imageUrlWrapper(item?.productImage) }}
+          style={styles.image}
+          resizeMode="cover"
         />
-      </View>
-
-      <View style={styles.itemContentContainer}>
-        <Text style={styles.fishEnglishName}>{item.name}</Text>
-        <View style={styles.nameStockUpdatesContainer}>
-          <Text style={styles.fishUrduName}>{item.urduName}</Text>
-          <Text style={styles.stockText}>In Stock</Text>
-        </View>
-
-        <View style={styles.ratingContainer}>
-          {stars.map(item => (
-            <FontAwesome
-              name={'star'}
-              size={10}
-              color={'#FD8D18'}
-              style={styles.starRating}
-              key={item}
-            />
-          ))}
-          <Text style={styles.ratingCount}>(5.0)</Text>
-        </View>
-
-        <View style={styles.priceweightContainer}>
-          <Text style={styles.pricePerKg}>Price Per KG:</Text>
-          <Text style={styles.priceStyle}>
-            <Text style={{ fontFamily: 'InstrumentSans-Medium' }}>
-              {item.price}{' '}
-            </Text>
-            <Text style={{ fontFamily: 'InstrumentSans-SemiBold' }}>PKR</Text>
-          </Text>
-        </View>
-
-        <View style={styles.weightContainer}>
-          <Text style={styles.weightText}>Weight</Text>
-
-          <View style={styles.weightSelectorContainer}>
-            <TouchableOpacity onPress={() => setCount(count + 1)}>
-              <View style={styles.incrementalContainer}>
-                <FontAwesome6 name={'plus'} size={7} color={'#FFFFFF'} />
-              </View>
-            </TouchableOpacity>
-
-            <View style={styles.kgContainer}>
-              <Text style={styles.kgTextStyle}>
-                <Text>{count} </Text>
-                <Text>{item?.unit || 'kg'}</Text>
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.incrementalContainer}
-              onPress={() => setCount(count > 0 ? count - 1 : 0)}>
-              <FontAwesome6 name={'minus'} size={7} color={'#FFFFFF'} />
-            </TouchableOpacity>
+        {outOfStock ? (
+          <View style={styles.imageBadge}>
+            <Badge label="Out of stock" tone="danger" />
           </View>
+        ) : null}
+      </View>
+
+      <View style={styles.body}>
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {item?.name}
+        </AppText>
+        <AppText variant="caption" color="inkMuted" numberOfLines={1} style={styles.urdu}>
+          {urdu || ' '}
+        </AppText>
+
+        <View style={styles.priceRow}>
+          <AppText variant="subheading" color="primary">
+            {formatPKR(item?.price)}
+          </AppText>
+          <AppText variant="small" color="inkMuted">
+            {' '}/ {unit}
+          </AppText>
         </View>
 
-        <TouchableOpacity style={styles.addToCardButton} onPress={() => handleAddToCart(item, count, 0, 'BottomTab')}>
-          <Text style={styles.addToCartText}>Add to Cart</Text>
-        </TouchableOpacity>
+        {hasRating(item) ? (
+          <View style={styles.rating}>
+            <Ionicons name="star" size={12} color={colors.accent} />
+            <AppText variant="small" color="inkMuted">
+              {Number(item.rating).toFixed(1)}
+            </AppText>
+          </View>
+        ) : null}
+
+        <View style={styles.actions}>
+          <View style={styles.flex}>
+            <QuantityStepper
+              size="sm"
+              value={count}
+              onChange={setCount}
+              unit={unit}
+              disabled={outOfStock}
+            />
+          </View>
+          <Pressable
+            onPress={add}
+            disabled={outOfStock || adding}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${count} ${unit} of ${item?.name} to cart`}
+            style={({ pressed }) => [
+              styles.addButton,
+              pressed && styles.addPressed,
+              (outOfStock || adding) && styles.addDisabled,
+            ]}>
+            <Ionicons name={adding ? 'hourglass-outline' : 'cart-outline'} size={18} color={colors.white} />
+          </Pressable>
+        </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
 export default ItemCards;
 
 const styles = StyleSheet.create({
-  itemCardContainer: {
-    borderRadius: 7,
-    borderColor: '#d3d3d3', // Light grey border color
-    backgroundColor: '#ffffff', // Solid background color for better shadow effect
-    shadowColor: '#000000', // Darker shadow for better visibility outside
-    shadowOffset: {
-      width: 0,
-      height: 2, // Pushes the shadow below the container
-    },
-    shadowOpacity: 0.1, // Lower opacity for a subtle effect
-    shadowRadius: 4, // Increases the blur to push shadow further
-    elevation: 5, // Adds shadow for Android
-    overflow: 'visible', // Ensures shadow is rendered outside the bo
-    marginHorizontal: 5,
-    marginBottom: 10,
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    overflow: 'hidden',
+    ...shadows.card,
   },
-
-  cardImage: {
-    width: '100%',
-    height: 80,
-    resizeMode: 'cover',
-  },
-
-  itemContentContainer: {
-    padding: 5,
-  },
-  nameStockUpdatesContainer: {
+  flex: { flex: 1 },
+  pressed: { opacity: 0.9 },
+  imageWrap: { aspectRatio: 4 / 3, backgroundColor: colors.primarySoft },
+  image: { width: '100%', height: '100%' },
+  imageBadge: { position: 'absolute', top: spacing.sm, left: spacing.sm },
+  body: { padding: spacing.md, paddingTop: spacing.sm + 2 },
+  urdu: { marginTop: 1 },
+  priceRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignContent: 'center',
+    alignItems: 'baseline',
+    marginTop: spacing.sm,
   },
-
-  fishEnglishName: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 10,
-    color: '#07427A',
-  },
-
-  fishUrduName: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 8,
-    color: '#07427A',
-  },
-
-  stockText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 8,
-    color: 'rgba(0, 156, 78, 0.7)',
-    paddingVertical: 2,
-  },
-
-  ratingContainer: {
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  actions: {
     flexDirection: 'row',
-    paddingVertical: 5,
-  },
-
-  starRating: {
-    marginHorizontal: 1,
-  },
-
-  ratingCount: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 6,
-    color: '#FD8D18',
-    paddingHorizontal: 3,
-    paddingVertical: 2,
-  },
-
-  priceweightContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  pricePerKg: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 8,
-    color: 'rgba(7, 66, 122, 0.8)',
-  },
-
-  priceStyle: {
-    fontSize: 8,
-    color: 'rgba(253, 141, 31, 0.8)',
-  },
-
-  weightContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 7,
-  },
-
-  weightText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 9,
-    color: 'rgba(7, 66, 122, 0.8)',
-    paddingVertical: 2,
-  },
-
-  weightSelectorContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-
-  incrementalContainer: {
-    width: 15,
-    height: 15,
-    borderRadius: 15 / 2,
-    backgroundColor: '#FD8D18',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 3,
-    marginVertical: 1,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
-
-  kgContainer: {
-    width: 25,
-    height: 13,
-    borderColor: 'rgba(7, 66, 122, 0.7)',
-    borderWidth: 1,
-    borderRadius: 2,
-    justifyContent: 'center',
+  addButton: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accent,
     alignItems: 'center',
-    marginTop: 3,
-  },
-
-  kgTextStyle: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 8,
-  },
-
-  addToCardButton: {
-    width: 96,
-    height: 16,
-    backgroundColor: '#FD8D18',
-    borderRadius: 3,
     justifyContent: 'center',
-    alignContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'center',
-    marginTop: 1,
   },
-
-  addToCartText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 8,
-    color: '#FFFFFF',
-  },
+  addPressed: { backgroundColor: colors.accentPressed },
+  addDisabled: { opacity: 0.4 },
 });

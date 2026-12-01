@@ -20,7 +20,7 @@ customerApiService.interceptors.request.use(
      
         config.headers.deviceId = deviceId?._j;
         config.headers.deviceName = deviceName;
-
+        
         return config;
     },
     (error) => Promise.reject(error)

@@ -1,41 +1,19 @@
-import {StyleSheet, Text, View} from 'react-native';
 import React from 'react';
+import Badge from './ui/Badge';
 
-const OrderStatusButton = ({content}) => {
-  return (
-    <View
-      style={[
-        styles.container,
-        content === 'Complete'
-          ? {backgroundColor: '#CDD9E4'}
-          : {backgroundColor: '#FFE8D2'},
-      ]}>
-      <Text
-        style={[
-          styles.statusContent,
-          content === 'Complete' ? {color: '#07427A'} : {color: '#FD8D1F'},
-        ]}>
-        {content}
-      </Text>
-    </View>
-  );
+const STATUS = {
+  in_progress: { label: 'In progress', tone: 'accent' },
+  completed: { label: 'Delivered', tone: 'success' },
+  cancelled: { label: 'Cancelled', tone: 'danger' },
+  // Legacy labels used by earlier screens.
+  'In Progress': { label: 'In progress', tone: 'accent' },
+  Complete: { label: 'Delivered', tone: 'success' },
+  Cancel: { label: 'Cancelled', tone: 'danger' },
+};
+
+const OrderStatusButton = ({ content }) => {
+  const s = STATUS[content] || { label: content, tone: 'neutral' };
+  return <Badge label={s.label} tone={s.tone} />;
 };
 
 export default OrderStatusButton;
-
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 5,
-    width: 62,
-    height: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 3,
-  },
-
-  statusContent: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 10,
-    color: '#FD8D1F',
-  },
-});

@@ -1,17 +1,25 @@
-import {StyleSheet, Text,TouchableOpacity, Image,View} from 'react-native';
 import React from 'react';
-import CameraIcon from '../assets/icons/CameraIcon.svg';
+import { StyleSheet, View } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import AppText from './ui/AppText';
+import { colors, spacing } from '../theme';
+import { initialsOf } from '../utils/format';
 
-const ProfilePicCamera = () => {
+// Avatar with the user's initials. (The old version showed the same
+// hardcoded photo to every user; photo upload has no endpoint yet.)
+const ProfilePicCamera = ({ name }) => {
+  const initials = initialsOf(name);
   return (
-    <View style={styles.profilePicContainer}>
-      <Image
-        source={require('../assets/images/mansoor.jpg')}
-        style={styles.dp}
-      />
-      <TouchableOpacity>
-        <CameraIcon width={15} height={15} style={styles.cameraIcon} />
-      </TouchableOpacity>
+    <View style={styles.wrap}>
+      <View style={styles.avatar}>
+        {initials ? (
+          <AppText variant="title" color="primary">
+            {initials}
+          </AppText>
+        ) : (
+          <Ionicons name="person" size={36} color={colors.primary} />
+        )}
+      </View>
     </View>
   );
 };
@@ -19,26 +27,15 @@ const ProfilePicCamera = () => {
 export default ProfilePicCamera;
 
 const styles = StyleSheet.create({
-  profilePicContainer: {
-    marginTop: '10%',
-    width: 80,
-    height: 80,
-    borderRadius: 80 / 2,
-    borderColor: '#FD8D1F',
-    borderWidth: 1,
-    alignSelf: 'center',
-    position: 'relative',
-  },
-
-  dp: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 80 / 2,
-  },
-
-  cameraIcon: {
-    position: 'absolute', // Place on top of the image
-    top: -15, // Adjust as needed
-    right: 10, // Adjust as needed
+  wrap: { alignItems: 'center', marginVertical: spacing.xl },
+  avatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: colors.white,
   },
 });

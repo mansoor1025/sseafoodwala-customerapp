@@ -1,6 +1,6 @@
 import 'react-native-gesture-handler';
 import React, { useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import SpashScreen from '../src/screens/SpashScreen';
 import OfferIntroScreen from '../src/screens/OfferIntroScreen';
@@ -26,8 +26,23 @@ import { useAuthStore } from '../src/store/useAuthStore';
 import { useDispatch } from 'react-redux';
 import { fetchCartThunk } from '../src/store/cartThunk';
 import Toast from 'react-native-toast-message';
+import EditProfileScreen from '../src/screens/EditProfileScreen';
+import { toastConfig } from '../src/components/ui/toastConfig';
+import { colors } from '../src/theme';
 
 const Stack = createStackNavigator();
+
+const navigationTheme = {
+    ...DefaultTheme,
+    colors: {
+        ...DefaultTheme.colors,
+        primary: colors.primary,
+        background: colors.surface,
+        card: colors.white,
+        text: colors.ink,
+        border: colors.line,
+    },
+};
 
 
 const AppNavigator = () => {
@@ -50,7 +65,7 @@ const AppNavigator = () => {
     }, [user]);
 
     return (
-        <NavigationContainer>
+        <NavigationContainer theme={navigationTheme}>
             <Stack.Navigator
                 initialRouteName="Splash"
                 screenOptions={{ headerShown: false, animation: 'slide_from_bottom' }}>
@@ -90,6 +105,7 @@ const AppNavigator = () => {
                 <Stack.Screen name="ConfirmOrder" component={ConfirmOrderScreen} />
 
                 <Stack.Screen name="AccountSetting" component={AccountSettingScreen} />
+                <Stack.Screen name="EditProfile" component={EditProfileScreen} />
 
                 <Stack.Screen
                     name="LiveCuttingRequest"
@@ -107,7 +123,7 @@ const AppNavigator = () => {
 
                 <Stack.Screen name="SelectCity" component={SelectCityScreen} />
             </Stack.Navigator>
-            <Toast />
+            <Toast config={toastConfig} topOffset={56} />
         </NavigationContainer>
     );
 };

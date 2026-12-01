@@ -23,6 +23,14 @@ export const getFetchData = async (url, setState = false, customerApiFlag) => {
   }
 };
 
+// Same endpoints and clients as getFetchData, but returns the payload and
+// throws on failure so screens can show loading / error / retry states.
+export const fetchData = async (url, customerApiFlag = false) => {
+  const client = customerApiFlag ? customerApiService : adminApi;
+  const response = await client.get(url);
+  return response?.data?.data;
+};
+
 export const imageUrlWrapper = url => {
   if (!url) return '';
 

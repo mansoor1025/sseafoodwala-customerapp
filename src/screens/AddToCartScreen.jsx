@@ -1,139 +1,123 @@
-import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  FlatList,
-  TouchableOpacity,
-} from 'react-native';
-import React, { useEffect, useState } from 'react';
-import Header from '../components/Header';
-import CartContainer from '../components/CartContainer';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { getFetchData } from '../services/helper/helper';
+import { useDispatch, useSelector } from 'react-redux';
+import CartContainer from '../components/CartContainer';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import { EmptyState, ErrorState } from '../components/ui/States';
+import { StickyFooter, SummaryRow } from '../components/ui/Layout';
+import { useAuthStore } from '../store/useAuthStore';
+import { fetchCartThunk } from '../store/cartThunk';
+import { colors, spacing } from '../theme';
+import { formatPKR, normalizeCartItem, parseUser } from '../utils/format';
 
-const AddToCartScreen = ({ route }) => {
-  const { item } = route.params || {};
-  const [cartList, setCartList] = useState([]);
-  console.log("item*********", item);
+// Shows the cart already loaded into Redux by fetchCartThunk / addToCartThunk.
+const AddToCartScreen = () => {
+  const navigation = useNavigation();
+  const dispatch = useDispatch();
+  const user = parseUser(useAuthStore(s => s.user));
+  const cart = useSelector(state => state.cart);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  const navigate = useNavigation();
+  // If the cart wasn't loaded at launch (e.g. offline), try again here.
   useEffect(() => {
-    getFetchData('cart/getItemByUserId', setCartList, true);
-  }, []);
-  const totalCards = [
-    {
-      id: 1,
-      cartImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734352914/Rectangle_12_gwg8op.png',
-      itemName: 'Surmai',
-      price: 560,
-    },
-    {
-      id: 2,
-      cartImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734359376/Rectangle_14_aym5pl.png',
-      itemName: 'Tuna',
-      price: 1000,
-    },
-    {
-      id: 3,
-      cartImage:
-        'https://res.cloudinary.com/dgiot0v7s/image/upload/v1734359544/Rectangle_18_ck8co6.png',
-      itemName: 'paplet',
-      price: 4000,
-    },
-  ];
+    if (!user?.id || cart.isLoaded) return;
+    setLoadFailed(false);
+    dispatch(fetchCartThunk({ userId: user.id })).then(result => {
+      if (result?.error) setLoadFailed(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, cart.isLoaded]);
+
+  const items = useMemo(
+    () => (cart.items || []).map(normalizeCartItem),
+    [cart.items],
+  );
+
+  const refresh = async () => {
+    if (!user?.id) return;
+    setRefreshing(true);
+    setLoadFailed(false);
+    const result = await dispatch(fetchCartThunk({ userId: user.id }));
+    if (result?.error && !cart.isLoaded) setLoadFailed(true);
+    setRefreshing(false);
+  };
+
+  const goShopping = () => navigation.navigate('HomeTab');
+
+  let body;
+  if (!user) {
+    body = (
+      <EmptyState
+        icon="person-circle-outline"
+        title="Log in to see your cart"
+        message="Your cart is saved to your account, so it's there on any device."
+        actionLabel="Log in"
+        onAction={() => navigation.navigate('Login', { loginBackScreen: 'BottomTab' })}
+      />
+    );
+  } else if (loadFailed && !cart.isLoaded) {
+    body = <ErrorState title="Couldn't load your cart" onRetry={refresh} />;
+  } else if (!cart.isLoaded) {
+    body = <ActivityIndicator color={colors.primary} style={styles.loader} />;
+  } else if (!items.length) {
+    body = (
+      <EmptyState
+        image={require('../assets/images/EmptyItems.png')}
+        title="Your cart is empty"
+        message="Add today's catch and it will show up here."
+        actionLabel="Start shopping"
+        onAction={goShopping}
+      />
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <Header title={'My Cart List'} />
-      <View style={styles.container}>
-        <View>
+    <Screen>
+      <AppHeader title="Your cart" />
+      {body || (
+        <>
           <FlatList
-            data={totalCards}
-            renderItem={item => <CartContainer item={item.item} />}
-            keyExtractor={item => item.id}
+            data={items}
+            keyExtractor={item => item.key}
+            renderItem={({ item }) => <CartContainer item={item} />}
+            contentContainerStyle={styles.list}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />
+            }
+            ListHeaderComponent={
+              <AppText variant="caption" color="inkMuted" style={styles.count}>
+                {cart.totalCount || items.length} {Number(cart.totalCount || items.length) === 1 ? 'item' : 'items'}
+              </AppText>
+            }
           />
-        </View>
-
-        <View style={styles.divider}></View>
-
-        <View style={styles.totalContainer}>
-          <Text style={styles.totalAmountText}>Total Amount</Text>
-
-          <Text style={styles.amountText}>2500 PKR</Text>
-        </View>
-
-        <TouchableOpacity
-          style={styles.checkoutButtonContainer}
-          onPress={() => navigate.navigate('Checkout')}>
-          <Text style={styles.checkoutStyleText}>Checkout</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+          <StickyFooter>
+            <SummaryRow label="Items total" value={formatPKR(cart.totalPrice)} strong />
+            <AppText variant="small" color="inkMuted" style={styles.note}>
+              Delivery charges are not included.
+            </AppText>
+            <Button
+              title="Go to checkout"
+              onPress={() => navigation.navigate('Checkout')}
+              style={styles.cta}
+            />
+          </StickyFooter>
+        </>
+      )}
+    </Screen>
   );
 };
 
 export default AddToCartScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-    padding: 15,
-  },
-
-  divider: {
-    width: '100%', // Make it responsive
-    borderColor: 'rgba(0, 0, 0, 0.2)',
-    borderWidth: 1,
-    marginTop: 25,
-  },
-
-  totalContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 20,
-  },
-
-  totalAmountText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 15,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-
-  amountText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 15,
-    color: '#FD8D18',
-  },
-
-  checkoutButtonContainer: {
-    width: '90%',
-    height: 50,
-    backgroundColor: '#FD8D18',
-    borderRadius: 8,
-    alignSelf: 'center',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 30,
-  },
-
-  checkoutStyleText: {
-    fontFamily: 'InstrumentSans-Bold',
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
+  list: { padding: spacing.lg },
+  count: { marginBottom: spacing.md },
+  loader: { marginTop: spacing.huge },
+  note: { marginBottom: spacing.md },
+  cta: { marginBottom: spacing.xs },
 });

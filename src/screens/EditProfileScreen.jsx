@@ -1,87 +1,77 @@
-import {
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  Text,
-  View,
-  Image,
-  TouchableOpacity,
-} from 'react-native';
-import React from 'react';
-import Header from '../components/Header';
-import TextInputLabel from '../components/TextInputLabel';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import Screen from '../components/ui/Screen';
+import AppHeader from '../components/ui/AppHeader';
+import AppText from '../components/ui/AppText';
+import Button from '../components/ui/Button';
+import TextField from '../components/ui/TextField';
+import { StickyFooter } from '../components/ui/Layout';
 import ProfilePicCamera from '../components/ProfilePicCamera';
+import { useAuthStore } from '../store/useAuthStore';
+import { spacing } from '../theme';
+import { displayPhone, parseUser } from '../utils/format';
 
+// Prefilled from the logged-in user. There is no profile-update endpoint in
+// the app yet, so Save is disabled rather than pretending to save.
 const EditProfileScreen = () => {
-  
-  return (
-    <SafeAreaView style={styles.safeareaContainer}>
-      <StatusBar
-        translucent
-        backgroundColor="#000000"
-        barStyle="light-content"
-      />
-      <View style={styles.container}>
-        <Header title={'Edit Profile'} />
-        <View style={styles.mainContent}>
-          <ProfilePicCamera />
+  const user = parseUser(useAuthStore(s => s.user));
+  const [name, setName] = useState(user?.name || user?.fullName || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [address, setAddress] = useState(user?.address || '');
 
-          <View style={styles.formContainer}>
-            <TextInputLabel label={'Full Name'} placeholder={'Usman Ahmmed'} />
-            <TextInputLabel
-              label={'Email Address'}
-              placeholder={'usmanahmmed.com'}
-            />
-            <TextInputLabel
-              label={'Mobile Number'}
-              placeholder={'+92 365895788554'}
-            />
-            <TextInputLabel
-              label={'Delivery Address'}
-              placeholder={'Karachi,Pakistan'}
-            />
-            <TouchableOpacity style={styles.saveChangesButton}>
-              <Text style={styles.saveChangesText}>Save Changes</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+  return (
+    <Screen>
+      <AppHeader title="Edit profile" />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ProfilePicCamera name={name} />
+          <TextField
+            label="Full name"
+            value={name}
+            onChangeText={setName}
+            placeholder="Your name"
+            autoComplete="name"
+          />
+          <TextField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="name@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+          <TextField
+            label="Mobile number"
+            value={displayPhone(user?.phonenumber)}
+            editable={false}
+            helper="This is the number you log in with."
+          />
+          <TextField
+            label="Delivery address"
+            value={address}
+            onChangeText={setAddress}
+            placeholder="House, street, area, city"
+            multiline
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <StickyFooter>
+        <AppText variant="small" color="inkMuted" align="center" style={styles.note}>
+          Profile changes can't be saved from the app yet.
+        </AppText>
+        <Button title="Save changes" disabled />
+      </StickyFooter>
+    </Screen>
   );
 };
 
 export default EditProfileScreen;
 
 const styles = StyleSheet.create({
-  safeareaContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-  },
-
-  container: {
-    flex: 1,
-  },
-
-  mainContent: {},
-
-  formContainer: {
-    padding: 20,
-  },
-
-  saveChangesButton: {
-    marginTop: '10%',
-    width: '100%',
-    height: 40,
-    backgroundColor: '#FD8D1F',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  saveChangesText: {
-    fontFamily: 'InstrumentSans-SemiBold',
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
+  flex: { flex: 1 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
+  note: { marginBottom: spacing.sm },
 });

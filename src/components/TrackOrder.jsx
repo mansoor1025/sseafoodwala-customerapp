@@ -1,113 +1,81 @@
-import {Image, StyleSheet, Text, View} from 'react-native';
 import React from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import AppText from './ui/AppText';
+import Button from './ui/Button';
+import Card from './ui/Card';
 import OrderStatusButton from './OrderStatusButton';
-import TrackButton from './TrackButton';
-import YourRatingComponent from './YourRatingComponent';
+import { colors, radius, spacing } from '../theme';
+import { formatPKR } from '../utils/format';
 
-const TrackOrder = ({item}) => {
+// One order in the order history list.
+const TrackOrder = ({ item }) => {
+  const navigation = useNavigation();
+  const inProgress = item.status === 'in_progress';
+
   return (
-    <View style={styles.container}>
-      <View style={styles.trackContainer}>
-        <View style={styles.orderImageContainer}>
-          <Image
-            source={{
-              uri: item.orderImage,
-            }}
-            style={styles.orderImage}
-          />
-        </View>
-
-        <View style={styles.contentContainer}>
-          <Text style={styles.deliveryTimeText}>{item.content.delivery}</Text>
-          <Text style={styles.orderDetailText}>
-            <Text style={{color: 'rgba(0, 0, 0, 0.7)'}}>
-              {item.content.orderDetails}
-            </Text>
-            <Text
-              style={styles.seeDetailsText}
-              onPress={() => console.log('hello')}>
-              {' '}
-              See Details
-            </Text>
-          </Text>
-          <View style={styles.orderStatusRatingContainer}>
-            <OrderStatusButton content={item.orderStatus} />
-
-            {item.orderStatus === 'Complete' && (
-              <View style={styles.ratingContainer}>
-                <YourRatingComponent />
-              </View>
-            )}
+    <Card style={styles.card}>
+      <View style={styles.top}>
+        <Image source={{ uri: item.image }} style={styles.image} resizeMode="cover" />
+        <View style={styles.text}>
+          <View style={styles.titleRow}>
+            <AppText variant="bodyStrong">Order {item.id}</AppText>
+            <OrderStatusButton content={item.status} />
           </View>
+          <AppText variant="caption" color="inkMuted" numberOfLines={1}>
+            {item.summary}
+          </AppText>
+          <AppText variant="caption" color="inkMuted">
+            {item.placedAt}
+          </AppText>
         </View>
-
-        <TrackButton content={item.buttonStatus} />
       </View>
-      <View style={styles.divider}></View>
-    </View>
+      <View style={styles.bottom}>
+        <View>
+          <AppText variant="small" color="inkMuted">
+            {inProgress ? 'Delivery window' : 'Total'}
+          </AppText>
+          <AppText variant="bodyStrong" color={inProgress ? 'ink' : 'primary'}>
+            {inProgress ? item.deliveryWindow : formatPKR(item.total)}
+          </AppText>
+        </View>
+        {inProgress ? (
+          <Button
+            title="Track order"
+            size="sm"
+            variant="secondary"
+            fullWidth={false}
+            onPress={() => navigation.navigate('TrackOrderScreen', { orderId: item.id })}
+          />
+        ) : item.status === 'completed' ? (
+          <Button
+            title="Rate order"
+            size="sm"
+            variant="outline"
+            fullWidth={false}
+            onPress={() => navigation.navigate('FeedBack', { orderId: item.id })}
+          />
+        ) : null}
+      </View>
+    </Card>
   );
 };
 
 export default TrackOrder;
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 20,
-  },
-
-  trackContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  orderImageContainer: {
-    width: 78,
-    height: 50,
-    borderRadius: 5,
-    borderColor: 'black',
-    borderWidth: 1,
-  },
-
-  orderImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 5,
-    resizeMode: 'cover',
-  },
-
-  deliveryTimeText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 10,
-    color: 'rgba(0, 0, 0, 0.7)',
-  },
-  orderDetailText: {
-    fontFamily: 'InstrumentSans-Medium',
-    fontSize: 10,
-  },
-
-  contentContainer: {
-    marginRight: 30,
-  },
-
-  divider: {
-    width: '100%',
-    borderColor: 'rgba(0, 0, 0, 0.3)',
-    borderWidth: 0.8,
-  },
-
-  seeDetailsText: {
-    color: '#FD8D1F',
-    textDecorationLine: 'underline',
-  },
-
-  orderStatusRatingContainer: {
+  card: { marginBottom: spacing.md },
+  top: { flexDirection: 'row', gap: spacing.md },
+  image: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: colors.primarySoft },
+  text: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  bottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-
-  ratingContainer: {
-    marginTop: 6,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
   },
 });
